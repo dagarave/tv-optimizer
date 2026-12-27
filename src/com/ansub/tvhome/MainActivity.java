@@ -15,8 +15,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -33,6 +36,7 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -73,17 +77,6 @@ import java.util.WeakHashMap;
 
 public class MainActivity extends Activity {
 
-    // Top-row apps, in this order of preference:
-    //  1. a list saved at install time:  am start -n com.ansub.tvhome/.MainActivity --es apps "pkg1,pkg2"
-    //     (--es apps auto  goes back to 2; add --es stamp <unique> so it's applied only once, see saveConfig)
-    //  2. apps.txt (built in as Apps.LIST), topped up with other TV apps installed on this TV.
-    // Missing apps are skipped. Topping up stops at six apps, but a chosen list can be any length:
-    // apps wrap into rows of six, like Apple TV, and the page scrolls down once they don't all fit.
-    // On the TV, hold OK on an app (or press Menu) to move or remove it, or add another; that saves list 1.
-    // A network tile always sits at the top right, level with the clock. Settings shortcuts can join
-    // it there, off until picked the same way:
-    //   --es quick "bluetooth,sound,picture"
-    // (--es quick none  takes them away again; "wifi" and "ethernet" are the network tile now).
     private static final String PREFS = "config";
     private static final List<String> NOT_APPS = Arrays.asList("com.android.vending", "com.android.tv.settings",
             "com.android.tv", "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
@@ -95,47 +88,37 @@ public class MainActivity extends Activity {
     private static final String[] EDIT_ITEMS_SYSTEM = {"Move", "Replace", "Remove from home", "App info"};
     private static final int PER_ROW = 6, MAX_INPUTS = 4;
 
-    // Settings shortcuts: name, label, icon. Tile keys are QUICK + name.
     private static final String QUICK = "quick:";
     private static final String[] QUICK_NAMES = {"bluetooth", "sound", "picture"};
     private static final String[] QUICK_LABELS = {"Bluetooth", "Sound", "Picture"};
     private static final int[][] QUICK_ICONS = {LineIcon.BLUETOOTH, LineIcon.SOUND, LineIcon.PICTURE};
     private static final String NETWORK = "network";
-    private static final int OFFLINE = 0, ETHERNET = 4; // network states; 1 to 3 are Wi-Fi bars
+    private static final int OFFLINE = 0, ETHERNET = 4;
 
-    // Saved on the TV: custom input names ("id=name" per line), hidden inputs (one id per line),
-    // and the clock override ("12" or "24"; absent follows the TV).
     private static final String PREF_INPUT_NAMES = "inputnames", PREF_HIDDEN_INPUTS = "hiddeninputs";
     private static final String PREF_CLOCK = "clock", PREF_FAKE_INPUTS = "fakeinputs";
-    // The throwaway input install.sh adds with FAKE_INPUT=1. It has no HDMI port behind it; it is
-    // there so an emulator, which has no inputs of its own, still has a tile to test with.
+    // Optimizer: nuevas preferencias
+    private static final String PREF_SUBTITLE = "subtitle", PREF_DIM = "dim", PREF_AUTOTV = "autotv";
+    private static final String CUSTOM_WP_PNG = "/sdcard/Pictures/fondo_tv.png";
+    private static final String CUSTOM_WP_JPG = "/sdcard/Pictures/fondo_tv.jpg";
+    private static boolean bootTvHandled = false;
+
     private static final String FAKE_INPUT_PKG = "com.ansub.fakeinput";
-    // Names an input can be given with the remote alone: no keyboard, no typing.
     private static final String[] INPUT_PRESETS = {"TV", "PlayStation", "Xbox", "Switch", "Laptop", "PC", "Blu-ray", "Soundbar"};
-    // TCL keeps its own Picture and Sound panels in a service; Android's Sound page is missing there.
     private static final String TCL_SHOW_WINDOW = "com.tcl.settings.SHOW_WINDOW";
 
-    // Layout is designed at 1920x1080 and scaled to the TV's real UI size by px().
     private static final int MARGIN = 96, GAP = 36, RADIUS = 26;
-    // The focus lift: the tile grows, rises, brightens and rounds off a little, then settles.
-    // Long enough to read as motion, short enough that a run of d-pad presses never feels behind.
     private static final int FOCUS_MS = 180, RADIUS_UP = 10;
     private static final Interpolator FOCUS_EASE = new DecelerateInterpolator(1.8f);
     private static final int ROW1_TOP = 604, ROW_STEP = 224;
-    private static final int GRID_MIN_TOP = 400; // more rows push the grid up, but not into the clock
-    private static final int ICON_TOP = 76, ICON_BUTTON = 72, ICON_SIZE = 40, ICON_GAP = 12; // level with the date
+    private static final int GRID_MIN_TOP = 400;
+    private static final int ICON_TOP = 76, ICON_BUTTON = 72, ICON_SIZE = 40, ICON_GAP = 12;
 
-    // The Settings tile opens a small menu: the home screen's own settings, then the TV's.
-    private static final String[] SETTINGS_ITEMS = {"Wallpaper", "Brightness", "TV settings"};
-    // Android TV 11 and later (Google TV too) has no Display page, but its "Display & Sound" page holds Picture.
     private static final String[] TV_DISPLAY_SOUND = {"com.android.tv.settings",
             "com.android.tv.settings.device.displaysound.DisplaySoundActivity"};
-    // Wallpapers, saved by name: a gradient top to bottom, then a glow from the top left and one from
-    // the bottom right. Dark ones first, then bright ones that get darker towards the bottom, so the
-    // white labels stay easy to read. Only colours, no images, so every one costs the same as Dusk,
-    // the default.
+
     private static final String[] WALLPAPER_NAMES = {"Dusk", "Midnight", "Plum", "Forest", "Graphite", "Ocean", "Ember",
-            "Sunset", "Lagoon", "Aurora", "Coral", "Iris", "Meadow", "Gold"};
+            "Sunset", "Lagoon", "Aurora", "Coral", "Iris", "Meadow", "Gold", "Custom"};
     private static final int[][] WALLPAPERS = {
         {0xFF15100F, 0xFF0A0809, 0xFF050405, 0x36FF8048, 0x2EAA3C8C},
         {0xFF0E1220, 0xFF080A13, 0xFF040509, 0x384A6CFF, 0x2E5A3CC8},
@@ -156,24 +139,21 @@ public class MainActivity extends Activity {
 
     private static Typeface regular, semibold;
 
-    private FrameLayout root; // the page, inside a vertical scroller
-    private int tileW, tileH, gridTop; // app grid geometry, set by buildTiles
+    private FrameLayout root;
+    private TextView subtitleView;
+    private int tileW, tileH, gridTop;
     private final List<View> tiles = new ArrayList<>();
-    private final Map<View, ValueAnimator> lifts = new WeakHashMap<>(); // a running focus fade per tile
+    private final Map<View, ValueAnimator> lifts = new WeakHashMap<>();
     private boolean dirty = true;
-    private java.util.Locale shownLocale; // the TV's language (and region) when the page was built
+    private java.util.Locale shownLocale;
     private String focusedKey;
-    private final List<String> rowApps = new ArrayList<>(); // the top row as shown, in order
-    private String movingKey;   // the app being moved with left/right, if any
-    private TextView moveHint;  // shown above the apps while moving
-    private boolean longPressed; // OK was held: swallow the key-up so the app doesn't open
-    private boolean backHeld; // Back was held and opened Google TV's home screen: swallow the key-up
-    // The tile OK went down on. An app that closes on OK's key-down (Netflix's "Exit") hands the matching
-    // key-up to the tile still focused here, so a key-up only opens the app it went down on (#30).
+    private final List<String> rowApps = new ArrayList<>();
+    private String movingKey;
+    private TextView moveHint;
+    private boolean longPressed;
+    private boolean backHeld;
     private String okDownKey;
 
-    // Apps installed, removed or updated. This often lands once Home is already back in front (an app
-    // uninstalled from the menu is gone only after Android's prompt has closed), so catch up then.
     private final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             dirty = true;
@@ -181,14 +161,11 @@ public class MainActivity extends Activity {
         }
     };
 
-    // The network tile follows the connection live: Wi-Fi bars, Ethernet or Offline. Only its icon and
-    // label change, so nothing is rebuilt.
     private ImageView netIcon;
     private int netState = -1;
     private final ConnectivityManager.NetworkCallback networkChanged = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network n) { runOnUiThread(MainActivity.this::refreshNetwork); }
         @Override public void onLost(Network n) { runOnUiThread(MainActivity.this::refreshNetwork); }
-        // Also fires when the Wi-Fi signal gets stronger or weaker.
         @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
             runOnUiThread(MainActivity.this::refreshNetwork);
         }
@@ -216,19 +193,25 @@ public class MainActivity extends Activity {
         shownLocale = java.util.Locale.getDefault();
         String day = Strings.datePattern();
         TextClock date = clock(day, day, px(30), 0xA8FFFFFF, regular);
-        // The clock follows the TV unless --es clock 12 or 24 says otherwise.
         String clockPref = prefs().getString(PREF_CLOCK, null);
         TextClock time = clock("24".equals(clockPref) ? "H:mm" : "h:mm", "12".equals(clockPref) ? "h:mm" : "H:mm",
                 px(176), Color.WHITE, semibold);
         time.setLetterSpacing(-0.028f);
         time.setFontFeatureSettings("tnum");
         time.setIncludeFontPadding(false);
-        // Wrap, not the default match_parent: the column must be as wide as the date, not just the time,
-        // or "0:00" to "9:59" (one digit less) cuts a long date off.
         clock.addView(date, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-        tp.topMargin = px(-20); // pull the big digits up under the date
+        tp.topMargin = px(-20);
         clock.addView(time, tp);
+
+        // Optimizer: subtítulo / texto de bienvenida opcional
+        subtitleView = text(px(32), 0xE6FFFFFF, regular);
+        subtitleView.setShadowLayer(px(6), 0, px(2), 0xAA000000);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.topMargin = px(4);
+        clock.addView(subtitleView, sp);
+        updateSubtitle();
+
         root.addView(clock, at(px(MARGIN), px(92), -2, -2));
 
         moveHint = text(px(24), 0xA8FFFFFF, regular);
@@ -251,6 +234,36 @@ public class MainActivity extends Activity {
             if (android.os.Build.VERSION.SDK_INT >= 24) cm.registerDefaultNetworkCallback(networkChanged);
             else cm.registerNetworkCallback(new NetworkRequest.Builder().build(), networkChanged);
         } catch (Exception ignored) {}
+
+        // Optimizer: autoarranque en TDT solo al encender la TV (< 2 min desde el arranque)
+        if (!bootTvHandled && "1".equals(prefs().getString(PREF_AUTOTV, "0"))
+                && SystemClock.elapsedRealtime() < 120000) {
+            bootTvHandled = true;
+            openLiveTv();
+        }
+    }
+
+    private void updateSubtitle() {
+        if (subtitleView == null) return;
+        String sub = prefs().getString(PREF_SUBTITLE, "");
+        if (sub == null || sub.trim().isEmpty()) {
+            subtitleView.setVisibility(View.GONE);
+        } else {
+            subtitleView.setText(sub.trim());
+            subtitleView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void openLiveTv() {
+        PackageManager pm = getPackageManager();
+        String[] tvPkgs = {"com.mediatek.wwtv.tvcenter", "com.android.tv", "com.droidlogic.android.tv"};
+        for (String pkg : tvPkgs) {
+            Intent i = launchIntent(pm, pkg);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(i); return; } catch (Exception ignored) {}
+            }
+        }
     }
 
     @Override
@@ -265,24 +278,34 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        // A clock change needs the whole page rebuilt; a new app list only needs the tiles.
         boolean clock = intent != null && intent.hasExtra("clock");
-        if (saveConfig(intent)) {
-            if (clock) recreate();
-            else buildTiles();
+        boolean reload = intent != null && ("1".equals(intent.getStringExtra("reload"))
+                || intent.hasExtra("wallpaper") || intent.hasExtra("dim") || intent.hasExtra("subtitle"));
+        boolean changed = saveConfig(intent);
+        if (clock) {
+            recreate();
+        } else if (reload) {
+            showWallpaper(wallpaper());
+            updateSubtitle();
+            if (changed) buildTiles();
+        } else if (changed) {
+            buildTiles();
         }
     }
 
-    // Saves an app list passed with --es apps "...", shortcuts passed with --es quick "...", and a
-    // clock override passed with --es clock 12|24|auto. Returns true if it changed.
-    // When Android kills the home screen in the background, it can start it again with the same old
-    // intent; the stamp install.sh sends stops that from undoing changes made on the TV since.
     private boolean saveConfig(Intent intent) {
-        String apps = intent == null ? null : intent.getStringExtra("apps");
-        String quick = intent == null ? null : intent.getStringExtra("quick");
-        String clock = intent == null ? null : intent.getStringExtra("clock");
-        String fake = intent == null ? null : intent.getStringExtra("fakeinputs");
-        if (apps == null && quick == null && clock == null && fake == null) return false;
+        if (intent == null) return false;
+        String apps = intent.getStringExtra("apps");
+        String quick = intent.getStringExtra("quick");
+        String clock = intent.getStringExtra("clock");
+        String fake = intent.getStringExtra("fakeinputs");
+        String wp = intent.getStringExtra("wallpaper");
+        String dim = intent.getStringExtra("dim");
+        String sub = intent.getStringExtra("subtitle");
+        String autotv = intent.getStringExtra("autotv");
+        if (apps == null && quick == null && clock == null && fake == null
+                && wp == null && dim == null && sub == null && autotv == null) return false;
+
         SharedPreferences prefs = getSharedPreferences(PREFS, 0);
         String stamp = intent.getStringExtra("stamp");
         if (stamp != null && stamp.equals(prefs.getString("stamp", null))) return false;
@@ -303,14 +326,28 @@ public class MainActivity extends Activity {
             if (clock.isEmpty() || clock.equalsIgnoreCase("auto")) e.remove(PREF_CLOCK);
             else e.putString(PREF_CLOCK, clock);
         }
-        // Set only by install.sh's FAKE_INPUT=1, which also installs the throwaway input itself.
-        // It is for an emulator, which has no HDMI ports, and never for a real TV.
+        if (wp != null) {
+            wp = wp.trim();
+            if (wp.equalsIgnoreCase("custom")) e.putString("wallpaper", "Custom");
+            else if (!wp.isEmpty()) e.putString("wallpaper", wp);
+        }
+        if (dim != null) {
+            try {
+                int v = Math.max(0, Math.min(90, Integer.parseInt(dim.trim())));
+                e.putInt(PREF_DIM, v);
+            } catch (Exception ignored) {}
+        }
+        if (sub != null) {
+            sub = sub.trim();
+            if (sub.isEmpty() || sub.equalsIgnoreCase("none")) e.remove(PREF_SUBTITLE);
+            else e.putString(PREF_SUBTITLE, sub);
+        }
+        if (autotv != null) {
+            e.putString(PREF_AUTOTV, "1".equals(autotv.trim()) ? "1" : "0");
+        }
         if (fake != null) {
             if (fake.trim().equals("1")) {
                 e.putString(PREF_FAKE_INPUTS, "1");
-                // An input taken off the home screen stays off, even when FAKE_INPUT=1 adds it back
-                // (undo.sh uninstalls it, but running install.sh again does not). Left alone, the
-                // emulator would come back with no input tile at all, so put the test input back.
                 Set<String> hidden = hiddenInputs();
                 for (java.util.Iterator<String> it = hidden.iterator(); it.hasNext(); )
                     if (it.next().startsWith(FAKE_INPUT_PKG + "/")) it.remove();
@@ -328,7 +365,6 @@ public class MainActivity extends Activity {
         String[] wanted = saved != null ? saved.split("[,\\s]+") : Apps.LIST;
         for (String p : wanted) if (!p.isEmpty() && !out.contains(p) && launchIntent(pm, p) != null) out.add(p);
         if (saved == null) {
-            // Top up with other TV apps people installed (or updated), skipping launchers and system tools.
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
             for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
                 if (out.size() >= PER_ROW) break;
@@ -346,7 +382,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Rebuild only when apps were installed, removed or updated.
         if (dirty) {
             dirty = false;
             buildTiles();
@@ -354,9 +389,7 @@ public class MainActivity extends Activity {
         refreshNetwork();
         View f = getCurrentFocus();
         if (f == null && !tiles.isEmpty()) tiles.get(0).requestFocus();
-        HomeButton.onHomeResumed(this); // back on this home screen: Home comes here again
-        // Only counted as opened once it has stayed up a moment, so a crash right after opening still
-        // counts as a failed launch.
+        HomeButton.onHomeResumed(this);
         getWindow().getDecorView().postDelayed(homeOk, 1500);
     }
 
@@ -365,28 +398,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        // Left normally (an app or Settings opened), so it didn't crash.
         getWindow().getDecorView().removeCallbacks(homeOk);
         HomeButton.onHomeOk(this);
     }
 
-    // Back from a menu or a window on top (like the uninstall prompt): catch up on apps that changed.
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) refreshApps();
-        else okDownKey = null; // an OK still held finishes in the window that took over
+        else okDownKey = null;
     }
 
-    // Rebuilds the tiles if apps changed, but only while Home is in front with no menu open and no
-    // app being moved; otherwise the next onResume, focus change or end of the move does it.
     private void refreshApps() {
         if (!dirty || !hasWindowFocus() || movingKey != null) return;
         dirty = false;
         buildTiles();
     }
 
-    // The TV's language changed: start over so the labels and the date follow it.
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
@@ -394,10 +422,8 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() { /* home screen: nothing to go back to */ }
+    public void onBackPressed() { }
 
-    // Holding Back opens Google TV's own home screen, where it stays on (see HomeButton). Spotted on a
-    // key repeat, or when Back is let go if the remote sends none.
     @Override
     public boolean onKeyLongPress(int code, KeyEvent ev) {
         if (code == KeyEvent.KEYCODE_BACK && HomeButton.openGoogleTv(this)) {
@@ -420,10 +446,6 @@ public class MainActivity extends Activity {
         return super.onKeyUp(code, ev);
     }
 
-    // Static gradient, drawn by the window: no extra view, no animation. It's painted once into a
-    // screen-sized picture: as three gradients, low-end GPUs paint it again on every frame of a focus
-    // move, and those frames take two to six times as long (#69). On Android 8+ the picture moves to
-    // the GPU, so the home screen uses no more memory than before; if anything fails, the gradients stay.
     private Drawable background(int[] c) {
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {c[0], c[1], c[2]});
@@ -449,24 +471,79 @@ public class MainActivity extends Activity {
         }
     }
 
-    // The saved wallpaper, as an index into WALLPAPERS (Dusk if none is saved).
+    // Optimizer: carga foto local (/sdcard/Pictures/fondo_tv.png o .jpg) con recorte 16:9 y oscurecimiento
+    private Drawable customBackground() {
+        File f = new File(CUSTOM_WP_PNG);
+        if (!f.exists()) f = new File(CUSTOM_WP_JPG);
+        if (!f.exists() || !f.canRead()) return background(WALLPAPERS[0]);
+
+        int w = getResources().getDisplayMetrics().widthPixels;
+        int h = getResources().getDisplayMetrics().heightPixels;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+            int inSample = 1;
+            while (opts.outWidth / inSample > w * 2 && opts.outHeight / inSample > h * 2) inSample *= 2;
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = inSample;
+            Bitmap src = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+            if (src == null) return background(WALLPAPERS[0]);
+
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            float scaleImg = Math.max((float) w / src.getWidth(), (float) h / src.getHeight());
+            int dw = Math.round(src.getWidth() * scaleImg);
+            int dh = Math.round(src.getHeight() * scaleImg);
+            int left = (w - dw) / 2;
+            int top = (h - dh) / 2;
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(src, null, new Rect(left, top, left + dw, top + dh), p);
+            src.recycle();
+
+            int dimPct = prefs().getInt(PREF_DIM, 35);
+            if (dimPct > 0) {
+                int alpha = Math.round(dimPct * 255f / 100f);
+                canvas.drawColor(Color.argb(alpha, 0, 0, 0));
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                Bitmap hw = out.copy(Bitmap.Config.HARDWARE, false);
+                if (hw != null) {
+                    out.recycle();
+                    out = hw;
+                }
+            }
+            return new BitmapDrawable(getResources(), out);
+        } catch (Throwable t) {
+            return background(WALLPAPERS[0]);
+        }
+    }
+
     private int wallpaper() {
         String saved = getSharedPreferences(PREFS, 0).getString("wallpaper", null);
         return Math.max(0, Arrays.asList(WALLPAPER_NAMES).indexOf(saved));
     }
 
     private void showWallpaper(int i) {
-        getWindow().setBackgroundDrawable(background(WALLPAPERS[i]));
+        if (i >= WALLPAPERS.length) {
+            getWindow().setBackgroundDrawable(customBackground());
+        } else {
+            getWindow().setBackgroundDrawable(background(WALLPAPERS[i]));
+        }
     }
 
-    // The wallpapers, each with a small dot of its colours. Moving through the list shows each one
-    // behind the panel; OK keeps it, Back goes back to the one before.
     private void showWallpapers() {
         final int size = px(40);
         panel(Strings.t("Wallpaper"), Arrays.asList(WALLPAPER_NAMES), pos -> {
-            int[] c = WALLPAPERS[pos];
-            GradientDrawable dot = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[] {glow(c[3], c[0]), c[1], glow(c[4], c[0])});
+            GradientDrawable dot;
+            if (pos >= WALLPAPERS.length) {
+                dot = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[] {0xFF38BDF8, 0xFF818CF8, 0xFFF472B6});
+            } else {
+                int[] c = WALLPAPERS[pos];
+                dot = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[] {glow(c[3], c[0]), c[1], glow(c[4], c[0])});
+            }
             dot.setShape(GradientDrawable.OVAL);
             dot.setStroke(Math.max(1, px(2)), 0x26FFFFFF);
             dot.setSize(size, size);
@@ -477,7 +554,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // A glow colour made solid over the base, three times as strong, so a small dot shows it.
     private static int glow(int glow, int base) {
         float a = Math.min(1f, 3 * (glow >>> 24) / 255f);
         int r = Math.round(Color.red(base) + (Color.red(glow) - Color.red(base)) * a);
@@ -496,10 +572,8 @@ public class MainActivity extends Activity {
     }
 
     private void buildTiles() {
-        // While tiles are swapped out, removing the focused one would hand focus down the row (and
-        // overwrite focusedKey), so hold focus off until the new tiles are in.
         String want = focusedKey;
-        int wantAt = rowApps.indexOf(want); // where it was, in case the app is gone now
+        int wantAt = rowApps.indexOf(want);
         root.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         for (View t : tiles) {
             View wrap = (View) t.getParent();
@@ -518,8 +592,6 @@ public class MainActivity extends Activity {
         tileH = h;
 
         List<String> apps = appList(pm);
-        // Apps fill rows of six. With more rows the grid starts higher, so up to two rows of apps and
-        // the bottom row still fit on screen; past that the page scrolls.
         int launchable = 0;
         for (String pkg : apps) if (launchIntent(pm, pkg) != null) launchable++;
         int rows = Math.max(1, (launchable + PER_ROW - 1) / PER_ROW);
@@ -538,7 +610,6 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
             String label = pkg;
             try { label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); } catch (Exception ignored) {}
-            // Apps without a TV banner get a plain tile with their normal icon.
             Drawable icon = null;
             if (banner == null) try { icon = pm.getApplicationIcon(pkg); } catch (Exception ignored) {}
             int i = rowApps.size();
@@ -546,7 +617,6 @@ public class MainActivity extends Activity {
             addTile(root, pkg, label, banner, null, icon, gridX(i), gridY(i), w, h);
         }
 
-        // Bottom row: Play Store, HDMI inputs, Settings and Add app, six at most.
         int col = 0;
         boolean store = !apps.contains(PLAY_STORE) && launchIntent(pm, PLAY_STORE) != null;
         List<TvInputInfo> inputs = hdmiInputs();
@@ -559,11 +629,8 @@ public class MainActivity extends Activity {
         addTile(root, SETTINGS, Strings.t("Settings"), null, LineIcon.SETTINGS, null, m + col++ * (w + g), bottomTop, w, h);
         addTile(root, ADD, Strings.t("Add app"), null, LineIcon.PLUS, null, m + col * (w + g), bottomTop, w, h);
 
-        // Plain icons at the top right, level with the date: any settings shortcuts picked, then the
-        // network icon. Added last, so the first app keeps first focus; Up from the apps reaches them.
         List<Integer> quick = quickList();
         int ib = px(ICON_BUTTON), ig = px(ICON_GAP);
-        // The last icon's right edge lines up with the apps' (its focus circle sticks out past them).
         int qx = getResources().getDisplayMetrics().widthPixels - m + (ib - px(ICON_SIZE)) / 2
                 - (quick.size() + 1) * ib - quick.size() * ig;
         for (int q : quick) {
@@ -575,7 +642,6 @@ public class MainActivity extends Activity {
         refreshNetwork();
 
         root.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        // An app that was uninstalled hands focus to the one now in its place, as Remove does.
         if (wantAt >= 0 && !rowApps.contains(want))
             want = rowApps.isEmpty() ? ADD : rowApps.get(Math.min(wantAt, rowApps.size() - 1));
         View restore = null;
@@ -594,7 +660,6 @@ public class MainActivity extends Activity {
             iv.setImageDrawable(fit(banner, w, h));
             card.addView(iv, new FrameLayout.LayoutParams(-1, -1));
         } else {
-            // Quiet "glass" tile: icon above label.
             bg.setColor(0x13FFFFFF);
             bg.setStroke(Math.max(1, px(2)), 0x17FFFFFF);
             LinearLayout inner = new LinearLayout(this);
@@ -621,7 +686,6 @@ public class MainActivity extends Activity {
         card.setFocusable(true);
         card.setTag(key);
 
-        // Banner tiles show their name underneath when focused.
         final TextView caption = banner == null ? null : text(px(24), Color.WHITE, regular);
         if (caption != null) {
             caption.setText(label);
@@ -649,8 +713,6 @@ public class MainActivity extends Activity {
         final boolean editable = rowApps.contains(key);
         card.setOnClickListener(v -> open(key));
         if (editable) card.setOnLongClickListener(v -> { showEditMenu(key); return true; });
-        // What a long OK (or Menu) on this tile opens: the app row's menu, an input's menu, or, on
-        // the + tile, the inputs taken off the home screen.
         final Runnable menu = editable ? () -> showEditMenu(key)
                 : isInput(key) ? () -> showInputMenu(key)
                 : ADD.equals(key) && !hiddenInputs().isEmpty() ? this::showHiddenInputs : null;
@@ -674,8 +736,6 @@ public class MainActivity extends Activity {
                     menu.run();
                 }
             } else {
-                // Only the key-up of an OK that went down on this tile opens the app, and not a cancelled
-                // one (focus left while OK was held). View does the same for a click with isPressed().
                 boolean pressed = key.equals(okDownKey) && !ev.isCanceled();
                 okDownKey = null;
                 if (pressed && !longPressed) open(key);
@@ -695,9 +755,6 @@ public class MainActivity extends Activity {
         tiles.add(card);
     }
 
-    // The focus lift: the view grows and rises while its background fades and rounds off. A new
-    // change cancels the fade the view was running, so a fast run of d-pad presses only ever shows
-    // the tile in front and the one it just left mid-move.
     private void lift(View v, GradientDrawable bg, boolean has, int restColor, int focusColor,
                       int restRadius, int focusRadius) {
         v.animate().cancel();
@@ -706,8 +763,6 @@ public class MainActivity extends Activity {
         tween(v, bg, has, restColor, focusColor, restRadius, focusRadius);
     }
 
-    // Just the background part: colour and corner radius, with no view animation. Used for the
-    // dropdown rows, whose text already changes colour on focus.
     private void tween(View v, GradientDrawable bg, boolean has, int restColor, int focusColor,
                        int restRadius, int focusRadius) {
         if (bg == null) return;
@@ -716,7 +771,6 @@ public class MainActivity extends Activity {
         final int from = has ? restColor : focusColor, to = has ? focusColor : restColor;
         final int r0 = has ? restRadius : focusRadius, r1 = has ? focusRadius : restRadius;
         if (from == to && r0 == r1) return;
-        // Tweened by hand so no objects are made per frame: this runs on TVs with 2 GB of RAM.
         final ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
         a.setDuration(FOCUS_MS);
         a.setInterpolator(FOCUS_EASE);
@@ -742,7 +796,6 @@ public class MainActivity extends Activity {
         return Math.round(a + (b - a) * t);
     }
 
-    // An icon on its own, no tile or label: a glass circle shows behind it only while it's focused.
     private ImageView addIcon(final String key, String label, Drawable icon, int x) {
         int b = px(ICON_BUTTON), size = px(ICON_SIZE);
         FrameLayout card = new FrameLayout(this);
@@ -775,14 +828,20 @@ public class MainActivity extends Activity {
             showAddMenu(-1);
             return;
         } else if (SETTINGS.equals(key)) {
-            // A box has no screen of its own to dim: its picture is the TV's, on the TV's remote. On NVIDIA
-            // Shield, Brightness also fell back to a Display & Sound page that's listed but missing there.
-            List<String> list = new ArrayList<>(Arrays.asList(SETTINGS_ITEMS));
-            if (isBox(this)) list.remove("Brightness");
+            boolean autoTv = "1".equals(prefs().getString(PREF_AUTOTV, "0"));
+            String autoTvLabel = "Auto-TV on boot: " + (autoTv ? "ON" : "OFF");
+            List<String> list = new ArrayList<>();
+            list.add("Wallpaper");
+            list.add(autoTvLabel);
+            if (!isBox(this)) list.add("Brightness");
+            list.add("TV settings");
             final String[] items = list.toArray(new String[0]);
             dropdown(tile(SETTINGS), items, which -> {
-                if ("Wallpaper".equals(items[which])) showWallpapers();
-                else if ("Brightness".equals(items[which])) openBrightness();
+                String picked = items[which];
+                if ("Wallpaper".equals(picked)) showWallpapers();
+                else if (picked.startsWith("Auto-TV")) {
+                    prefs().edit().putString(PREF_AUTOTV, autoTv ? "0" : "1").apply();
+                } else if ("Brightness".equals(picked)) openBrightness();
                 else openTvSettings();
             });
             return;
@@ -803,17 +862,10 @@ public class MainActivity extends Activity {
         try { startActivity(i); } catch (Exception ignored) {}
     }
 
-    // Live TV apps an HDMI tile can open, in order. Droidlogic (Amlogic) TVs ship Live TV under their
-    // own package, with TvActivity as its entry point.
     private static final String[][] LIVE_TV = {{"com.android.tv", "com.android.tv.MainActivity"},
             {"com.droidlogic.android.tv", "com.android.tv.TvActivity"}};
     private static final String INPUT_PLAYER = "com.google.android.tv.inputplayer";
 
-    // Opens an HDMI input: the stock Live TV app first, then Droidlogic's, then whatever the TV picks.
-    // Each one is tried only when the one before it can't start, so a TV where the stock app already
-    // worked takes exactly the same path as before. The one exception: when the TV itself sends HDMI to
-    // Google TV's input player, that goes first, because some Google TVs ship com.android.tv as a stub
-    // that starts fine but only says "Hello World!" (issue #5).
     private void openInput(String id) {
         Intent view = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id));
         List<Intent> tries = new ArrayList<>();
@@ -834,8 +886,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // The shortcuts picked with --es quick, in that order, as indexes into QUICK_NAMES. A shortcut
-    // this TV has no screen for is left out, so it never shows a tile that does nothing.
     private List<Integer> quickList() {
         List<Integer> out = new ArrayList<>();
         String saved = getSharedPreferences(PREFS, 0).getString("quick", null);
@@ -848,7 +898,6 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // OFFLINE, 1 to 3 for Wi-Fi with that many bars, or ETHERNET (any other link, which on a TV is a cable).
     private int networkState() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return OFFLINE;
@@ -864,7 +913,7 @@ public class MainActivity extends Activity {
                 if (ni == null || !ni.isConnected()) return OFFLINE;
                 if (ni.getType() != ConnectivityManager.TYPE_WIFI) return ETHERNET;
             }
-            if (rssi == Integer.MIN_VALUE) { // Android 9 and older: ask the Wi-Fi service
+            if (rssi == Integer.MIN_VALUE) {
                 WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 if (wm != null && wm.getConnectionInfo() != null) rssi = wm.getConnectionInfo().getRssi();
             }
@@ -882,7 +931,6 @@ public class MainActivity extends Activity {
         if (state == ETHERNET) {
             netIcon.setImageDrawable(new LineIcon(LineIcon.ETHERNET));
         } else {
-            // The whole Wi-Fi fan dim, with the bars it has bright on top. Offline is a slash instead.
             LineIcon fan = new LineIcon(LineIcon.WIFI);
             fan.setAlpha(0x47);
             int[] top = state == OFFLINE ? LineIcon.SLASH : state == 1 ? LineIcon.WIFI_1
@@ -893,7 +941,6 @@ public class MainActivity extends Activity {
                 state == OFFLINE ? Strings.t("Offline") : state == ETHERNET ? "Ethernet" : "Wi-Fi");
     }
 
-    // Wi-Fi settings (on Android TV that page lists Ethernet too), else the TV's network page, else Settings.
     private void openNetworkSettings() {
         for (String a : new String[] {Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS,
                 Settings.ACTION_SETTINGS}) {
@@ -904,11 +951,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    // Screens a shortcut can open, best first, keeping only those this TV has.
     private List<Intent> quickIntents(String name) {
         List<Intent> all = new ArrayList<>();
         String tclType = name.equals("sound") ? "SoundPreset" : name.equals("picture") ? "picture" : null;
-        // Some TCL Google TVs (Q651G, Android 12) ship the same service inside the TV's own settings app.
         if (tclType != null)
             for (String pkg : new String[] {"com.tcl.settings", "com.android.tv.settings"})
                 all.add(new Intent(TCL_SHOW_WINDOW).setClassName(pkg, "com.tcl.settings.ShowWindowService")
@@ -916,7 +961,7 @@ public class MainActivity extends Activity {
         switch (name) {
             case "bluetooth":
                 all.add(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                all.add(new Intent("com.google.android.intent.action.CONNECT_INPUT")); // Android TV's pairing screen
+                all.add(new Intent("com.google.android.intent.action.CONNECT_INPUT"));
                 break;
             case "sound": all.add(new Intent(Settings.ACTION_SOUND_SETTINGS)); break;
             case "picture": all.add(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); break;
@@ -930,7 +975,6 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // Opens a shortcut's screen: the first one that starts wins. False if none did.
     private boolean openQuick(String name) {
         for (Intent i : quickIntents(name)) {
             try {
@@ -942,9 +986,6 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    // The TV's own picture screen, where brightness lives: the Picture shortcut's screens first (TCL's
-    // panel, then Android's Display page), then Android TV's Display & Sound page, else TV settings.
-    // Only system screens are started, so it needs no permission and changes nothing by itself.
     private void openBrightness() {
         if (openQuick("picture")) return;
         Intent i = new Intent().setClassName(TV_DISPLAY_SOUND[0], TV_DISPLAY_SOUND[1]);
@@ -969,10 +1010,6 @@ public class MainActivity extends Activity {
         panel(title, labels, null, 0, -1, null, pick);
     }
 
-    // A side panel in the home screen's own look: a title, then one row per choice, with the same
-    // glass focus as the tiles. Back closes it. icon (or null) puts an icon of that size by each name.
-    // With preview, the list starts on selected and moving through it calls preview; Back calls it
-    // with selected again, to put things back.
     private void panel(String title, final List<String> labels, final Icon icon, final int size,
                        final int selected, final Pick preview, final Pick pick) {
         final Dialog d = new Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar);
@@ -995,7 +1032,6 @@ public class MainActivity extends Activity {
         focus.setCornerRadius(px(RADIUS));
         focus.setColor(0x38FFFFFF);
         list.setSelector(focus);
-        // Icons load as rows appear, drawn small to save RAM.
         final Drawable[] icons = new Drawable[labels.size()];
         list.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return labels.size(); }
@@ -1042,12 +1078,10 @@ public class MainActivity extends Activity {
         w.setBackgroundDrawable(new ColorDrawable(preview != null ? 0xFF161113 : 0xF7161113));
         w.setLayout(px(640), -1);
         w.setGravity(Gravity.END);
-        w.setDimAmount(preview != null ? 0f : 0.5f); // a preview needs the home screen undimmed
+        w.setDimAmount(preview != null ? 0f : 0.5f);
         d.show();
     }
 
-    // A small menu that drops down under a tile, in the same glass as the tiles. Opens above the
-    // tile when there's no room below. Back closes it.
     private void dropdown(View anchor, String[] items, final Pick pick) {
         final Dialog d = new Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar);
         LinearLayout box = new LinearLayout(this);
@@ -1059,7 +1093,7 @@ public class MainActivity extends Activity {
         bg.setColor(0xFF231D1F);
         bg.setStroke(Math.max(1, px(2)), 0x17FFFFFF);
         box.setBackground(bg);
-        float widest = 0; // some languages need more room than the tile is wide
+        float widest = 0;
         for (int i = 0; i < items.length; i++) {
             final int which = i;
             final TextView t = text(px(26), 0xD9FFFFFF, regular);
@@ -1085,7 +1119,6 @@ public class MainActivity extends Activity {
         }
         d.setContentView(box);
 
-        // Line it up with the tile as drawn (focused tiles are scaled up), below its name.
         int[] at = new int[2];
         anchor.getLocationOnScreen(at);
         int tileBottom = at[1] + Math.round(anchor.getHeight() * anchor.getScaleY());
@@ -1106,11 +1139,6 @@ public class MainActivity extends Activity {
         d.show();
     }
 
-    // Hold OK (or Menu) on a top-row app: move it, swap it for another, or take it off the home
-    // screen. Removing only takes the tile away: the app stays installed and can be added back.
-    // Apps the user installed can also be uninstalled; Android asks to confirm, and the tile goes
-    // once the app is gone. Apps that came with the TV can't be, so they get App info instead,
-    // where Android offers to turn them off.
     private void showEditMenu(final String key) {
         final int index = rowApps.indexOf(key);
         if (index < 0) return;
@@ -1132,8 +1160,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // Hold OK on an HDMI tile: name it after the box plugged into it, or take it off the home
-    // screen. Hiding keeps the input in the TV's list, so nothing about the TV changes.
     private void showInputMenu(final String id) {
         View anchor = tile(id);
         if (anchor == null) return;
@@ -1143,8 +1169,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // The TV's own name comes first, and picking it resets the custom one; the rest are the usual
-    // things people plug in, followed by an option to type a name with the TV's keyboard.
     private void showInputNames(final String id) {
         TvInputInfo in = inputById(id);
         if (in == null) return;
@@ -1152,7 +1176,6 @@ public class MainActivity extends Activity {
         List<String> names = new ArrayList<>();
         names.add(own);
         for (String p : INPUT_PRESETS) if (!p.equals(own)) names.add(p);
-        // Keep canonical preset names in storage so a language change also updates the tile.
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) labels.add(i == 0 ? own : Strings.t(names.get(i)));
         labels.add(Strings.t("Type a name…"));
@@ -1217,7 +1240,6 @@ public class MainActivity extends Activity {
         name.post(() -> {
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                     .showSoftInput(name, InputMethodManager.SHOW_IMPLICIT);
-            // Some TV keyboards move the cursor on startup; reselect after their opening animation.
             name.postDelayed(() -> {
                 if (dialog.isShowing() && name.hasFocus()
                         && initialName.equals(name.getText().toString())) name.selectAll();
@@ -1233,7 +1255,6 @@ public class MainActivity extends Activity {
         buildTiles();
     }
 
-    // Long-press on the + tile: the inputs that were taken off the home screen, to put back.
     private void showHiddenInputs() {
         final List<String> ids = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -1257,7 +1278,6 @@ public class MainActivity extends Activity {
         return getSharedPreferences(PREFS, 0);
     }
 
-    // Custom input names, keyed by the input's id. Split only at the first '=', so names can contain '='.
     private Map<String, String> inputNames() {
         Map<String, String> out = new HashMap<>();
         for (String line : prefs().getString(PREF_INPUT_NAMES, "").split("\n")) {
@@ -1267,7 +1287,6 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // A null or blank name goes back to the TV's own label. Keep names on one storage line.
     private void setInputName(String id, String name) {
         if (name != null) {
             name = name.replace("\r", "").replace("\n", "").trim();
@@ -1294,8 +1313,6 @@ public class MainActivity extends Activity {
         prefs().edit().putString(PREF_HIDDEN_INPUTS, android.text.TextUtils.join("\n", new TreeSet<>(ids))).apply();
     }
 
-    // Every launchable app that isn't on the top row yet, by name. The pick is added at the end,
-    // or takes the place of the app at replaceIndex (-1 to add).
     private void showAddMenu(final int replaceIndex) {
         final PackageManager pm = getPackageManager();
         TreeMap<String, String> byLabel = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -1332,12 +1349,10 @@ public class MainActivity extends Activity {
         catch (Exception e) { return pkg; }
     }
 
-    // Saves the top row as the app list, so it no longer follows apps.txt.
     private void saveRow() {
         getSharedPreferences(PREFS, 0).edit().putString("apps", android.text.TextUtils.join(",", rowApps)).apply();
     }
 
-    // Where app number i sits in the grid.
     private int gridX(int i) {
         return px(MARGIN) + (i % PER_ROW) * (tileW + px(GAP));
     }
@@ -1351,7 +1366,6 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    // Move mode: the tile gets an outline, the arrows move it through the grid, OK or Back finishes.
     private void startMove(String key) {
         View card = tile(key);
         if (card == null) return;
@@ -1370,7 +1384,6 @@ public class MainActivity extends Activity {
         if (step != 0) {
             int from = rowApps.indexOf(key), to = from + step;
             if (down && to >= 0 && to < rowApps.size()) {
-                // Slide the tiles into their new places: no rebuild, so it stays quick on slow TVs.
                 rowApps.add(to, rowApps.remove(from));
                 for (int i = Math.min(from, to); i <= Math.max(from, to); i++) {
                     View wrap = (View) tile(rowApps.get(i)).getParent();
@@ -1379,7 +1392,6 @@ public class MainActivity extends Activity {
                     lp.topMargin = gridY(i);
                     wrap.setLayoutParams(lp);
                 }
-                // Scroll along with it once it has moved.
                 final View card = tile(key);
                 card.post(() -> card.requestRectangleOnScreen(
                         new android.graphics.Rect(0, 0, card.getWidth(), card.getHeight())));
@@ -1397,15 +1409,13 @@ public class MainActivity extends Activity {
             }
             return true;
         }
-        return true; // up/down and everything else stay put while moving
+        return true;
     }
 
     private static boolean isInput(String key) {
         return key.indexOf('/') > 0;
     }
 
-    // The TV's own HDMI inputs (not devices behind them), in order, skipping the ones taken off
-    // the home screen from the tile menu.
     private List<TvInputInfo> hdmiInputs() {
         List<TvInputInfo> out = new ArrayList<>();
         Set<String> hidden = hiddenInputs();
@@ -1413,14 +1423,11 @@ public class MainActivity extends Activity {
         return out.size() > MAX_INPUTS ? out.subList(0, MAX_INPUTS) : out;
     }
 
-    // HDMI inputs are what a home screen shows. install.sh's FAKE_INPUT=1 takes every TV input
-    // instead, so the tiles and their menus can be tested on an emulator that has no HDMI of its own.
     private boolean countsAsInput(TvInputInfo in) {
         boolean fake = "1".equals(prefs().getString(PREF_FAKE_INPUTS, null));
         return (fake || in.getType() == TvInputInfo.TYPE_HDMI) && in.getParentId() == null && !in.isHidden(this);
     }
 
-    // Every HDMI input the TV reports that isn't switched off in its own settings, hidden or not.
     private List<TvInputInfo> allInputs() {
         List<TvInputInfo> out = new ArrayList<>();
         TvInputManager tim = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
@@ -1430,10 +1437,6 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // A TV has inputs of its own (HDMI, AV); a box that plugs into one, like NVIDIA Shield, Chromecast
-    // or a Mi Box, has none. Some TVs register their HDMI inputs a while after starting (#52), so with
-    // none yet it's a box only if HDMI-CEC says it's a playback device and not a TV. When unsure, it's
-    // a TV, so TVs keep their menu.
     static boolean isBox(Context c) {
         TvInputManager tim = (TvInputManager) c.getSystemService(Context.TV_INPUT_SERVICE);
         if (tim != null) for (TvInputInfo in : tim.getTvInputList()) if (in.isPassthroughInput()) return false;
@@ -1456,8 +1459,6 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    // The name picked on the TV, else the one set in Settings > Inputs (like "Bedroom"), else the
-    // TV's own name (like "HDMI 1").
     private String inputLabel(TvInputInfo in) {
         String custom = inputNames().get(in.getId());
         return custom != null ? Strings.t(custom) : tvInputLabel(in);
@@ -1477,9 +1478,6 @@ public class MainActivity extends Activity {
                 && (label.isEmpty() || "null".equals(label)) ? null : label;
     }
 
-    // Philips stores a name as "name&DEVICE_TYPE" (like "Computer&COMPUTER"), so show the name only.
-    // Missing Philips names/types can be the literal "null"; a missing name uses the next fallback.
-    // Only on Philips TVs: elsewhere a name like "AUDIO&VIDEO" is the name itself.
     private static String withoutDeviceType(String label) {
         if (!"Philips".equalsIgnoreCase(android.os.Build.MANUFACTURER)) return label;
         int amp = label.lastIndexOf('&');
@@ -1497,7 +1495,6 @@ public class MainActivity extends Activity {
         return i != null ? i : pm.getLaunchIntentForPackage(pkg);
     }
 
-    // Xiaomi TVs ship MiLan Pro but don't register it by name; every other TV gets Roboto.
     private static void loadFonts() {
         if (regular != null) return;
         regular = fromFile("/system/fonts/MILanPro_Normal.ttf", Typeface.create("sans-serif", Typeface.NORMAL));
@@ -1509,8 +1506,6 @@ public class MainActivity extends Activity {
         catch (Exception e) { return fallback; }
     }
 
-    // Draws a banner once into a tile-sized bitmap (center-cropped). Some apps ship huge banners
-    // that Android 9 refuses to draw ("Canvas: trying to draw too large bitmap"); this also saves RAM.
     private Drawable fit(Drawable d, int w, int h) {
         try {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
