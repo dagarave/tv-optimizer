@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Optimizer Studio v2.0</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">O</div>
+      <div>
+        <h1>TV Optimizer</h1>
+        <span>Studio v2.0</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="tab-connect">🔌 <span data-i18n="nav_connect">Conexión y Backup</span></button>
+      <button class="nav-btn" data-tab="tab-studio">🎨 <span data-i18n="nav_studio">Personalizar Optimizer</span></button>
+      <button class="nav-btn" data-tab="tab-launchers">🚀 <span data-i18n="nav_launchers">Launchers</span></button>
+      <button class="nav-btn" data-tab="tab-debloat">🧹 <span data-i18n="nav_debloat">Debloat y Paquetes</span></button>
+      <button class="nav-btn" data-tab="tab-ram">📊 <span data-i18n="nav_ram">Servicios y RAM</span></button>
+      <button class="nav-btn" data-tab="tab-apk">📦 <span data-i18n="nav_apk">Instalar APKs</span></button>
+      <button class="nav-btn" data-tab="tab-help">❓ <span data-i18n="nav_help">Ayuda y Aviso Legal</span></button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="es">ES</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="bridgeDot"></span>
+        <span id="bridgeStatus" data-i18n="bridge_checking">Comprobando puente...</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <main class="content">
+
+      <!-- TAB 1: CONNECTION & BACKUP -->
+      <section id="tab-connect" class="tab active">
+        <h2 data-i18n="connect_title">Conexión ADB y Copia de Seguridad</h2>
+        <p class="subtitle" data-i18n="connect_sub">Conecta tu Android TV y guarda un punto de restauración antes de hacer cambios.</p>
+
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <label data-i18n="lbl_ip">IP y puerto de la TV</label>
+              <input type="text" id="tvIp" placeholder="192.168.2.40:5555" />
+            </div>
+            <div>
+              <label data-i18n="lbl_adb">Ruta de adb.exe (o simplemente "adb")</label>
+              <input type="text" id="adbPath" placeholder="adb" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnConnect" data-i18n="btn_connect">Conectar a la TV</button>
+            <button class="btn" id="btnDevices" data-i18n="btn_devices">Ver dispositivos</button>
+            <button class="btn btn-ok" id="btnGrantPerm" data-i18n="btn_grant">Dar permiso de fondo a Optimizer</button>
+            <button class="btn" id="btnSaveCfg" data-i18n="btn_save_cfg">Guardar configuración</button>
+            <button class="btn btn-warn" id="btnReboot" data-i18n="btn_reboot">Reiniciar TV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="backup_title">🛡️ Copia de Seguridad y Restauración (Recomendado antes de empezar)</h3>
+          <p class="subtitle" style="margin-bottom:12px;" data-i18n="backup_sub">Guarda el estado exacto de tus aplicaciones y launcher original en studio/data/backups/ (privado, nunca se sube a GitHub).</p>
+          <div class="btn-row" style="margin-top:0; margin-bottom:14px;">
+            <button class="btn btn-ok" id="btnCreateBackup" data-i18n="btn_create_backup">💾 Crear Backup de la TV ahora</button>
+            <button class="btn" id="btnRefreshBackups" data-i18n="btn_refresh_backups">🔄 Actualizar lista</button>
+          </div>
+          <div class="pkg-list" id="backupList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CUSTOMIZE OPTIMIZER -->
+      <section id="tab-studio" class="tab">
+        <h2 data-i18n="studio_title">Personalizar Optimizer en Vivo</h2>
+        <p class="subtitle" data-i18n="studio_sub">Arrastra las apps para reordenarlas, añade o quita accesos, recorta tu foto a 16:9 optimizada y mira el impacto en RAM.</p>
+
+        <div class="ram-estimator" id="ramEstimator">
+          <span id="ramEstText">Calculando RAM estimada...</span>
+          <span id="ramEstSaved" style="color:var(--accent); font-weight:600;"></span>
+        </div>
+
+        <div class="tv-preview" id="tvPreview">
+          <div class="tv-dim" id="tvDimOverlay"></div>
+          <div class="tv-ui">
+            <div class="tv-top">
+              <div>
+                <div class="tv-date" id="prevDate">Domingo, 27 de diciembre</div>
+                <div class="tv-clock" id="prevClock">21:30</div>
+                <div class="tv-sub" id="prevSub"></div>
+              </div>
+              <div class="tv-quick" id="prevQuick">📶</div>
+            </div>
+            <div class="tv-tiles" id="tvTiles"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <label data-i18n="lbl_wp_photo">1. Foto de fondo propia (recorte automático 16:9 optimizado)</label>
+              <input type="file" id="wpFile" accept="image/png,image/jpeg,image/webp" />
+              <div class="crop-box" id="cropBox">
+                <div class="grid-2">
+                  <div>
+                    <label data-i18n="lbl_res">Resolución de salida</label>
+                    <select id="cropRes">
+                      <option value="1920x1080">1920 × 1080 (Full HD - ~8 MB GPU)</option>
+                      <option value="1280x720">1280 × 720 (HD Ultra-ligero - ~3.5 MB GPU)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label><span data-i18n="lbl_zoom">Zoom</span>: <strong id="zoomVal">100%</strong></label>
+                    <input type="range" id="cropZoom" min="100" max="220" value="100" />
+                  </div>
+                </div>
+                <div class="grid-2" style="margin-top:8px;">
+                  <div>
+                    <label data-i18n="lbl_pos_x">Encuadre horizontal (X)</label>
+                    <input type="range" id="cropX" min="0" max="100" value="50" />
+                  </div>
+                  <div>
+                    <label data-i18n="lbl_pos_y">Encuadre vertical (Y)</label>
+                    <input type="range" id="cropY" min="0" max="100" value="50" />
+                  </div>
+                </div>
+                <div class="crop-meta" id="cropMeta">Optimizada: -</div>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-primary" id="btnApplyAll" data-i18n="btn_apply_all">✨ Aplicar todo en la TV ahora</button>
+              </div>
+            </div>
+            <div>
+              <label><span data-i18n="lbl_dim">Oscurecimiento sobre la foto</span>: <strong id="dimVal">35%</strong></label>
+              <input type="range" id="dimRange" min="0" max="85" value="35" />
+              <label style="margin-top:12px;" data-i18n="lbl_subtitle">Texto de bienvenida (debajo del reloj)</label>
+              <input type="text" id="subtitleInput" placeholder="Ej: Salón" />
+              <div class="grid-2" style="margin-top:12px;">
+                <div>
+                  <label data-i18n="lbl_clock">Formato de reloj</label>
+                  <select id="clockSelect">
+                    <option value="auto">Auto (TV)</option>
+                    <option value="24">24 horas</option>
+                    <option value="12">12 horas (AM/PM)</option>
+                  </select>
+                </div>
+                <div>
+                  <label data-i18n="lbl_autotv">Autoarranque en TDT</label>
+                  <select id="autoTvSelect">
+                    <option value="0" data-i18n="opt_off">Desactivado</option>
+                    <option value="1" data-i18n="opt_on">Activado al encender</option>
+                  </select>
+                </div>
+              </div>
+              <label style="margin-top:12px;" data-i18n="lbl_quick">Atajos arriba a la derecha</label>
+              <div style="display:flex; gap:12px; font-size:13px;">
+                <label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" class="q-chk" value="bluetooth"> Bluetooth</label>
+                <label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" class="q-chk" value="sound"> Sound</label>
+                <label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" class="q-chk" value="picture"> Picture</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="lbl_presets">O elige un degradado integrado de Optimizer (0 MB extra de imagen)</h3>
+          <div class="swatches" id="wpSwatches"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LAUNCHERS -->
+      <section id="tab-launchers" class="tab">
+        <h2 data-i18n="launchers_title">Selector de Launchers</h2>
+        <p class="subtitle" data-i18n="launchers_sub">Cambia en un clic entre Optimizer, TV-Detox, Projectivy o el launcher original de Google TV.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>⚡ Optimizer (com.optimizer.tvhome)</h3>
+            <p class="subtitle" data-i18n="l_opt_desc">Tu fork ultraligero con foto propia, subtítulo y autoarranque TDT.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="launchApp('com.optimizer.tvhome/com.ansub.tvhome.MainActivity')" data-i18n="btn_open">Abrir</button>
+              <button class="btn btn-ok" onclick="setHome('com.optimizer.tvhome/com.ansub.tvhome.MainActivity')" data-i18n="btn_sethome">Fijar como Inicio</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>🌿 TV-Detox (com.ansub.tvhome)</h3>
+            <p class="subtitle" data-i18n="l_detox_desc">Versión original minimalista de 52 KB.</p>
+            <div class="btn-row">
+              <button class="btn" onclick="launchApp('com.ansub.tvhome/.MainActivity')" data-i18n="btn_open">Abrir</button>
+              <button class="btn" onclick="setHome('com.ansub.tvhome/.MainActivity')" data-i18n="btn_sethome">Fijar como Inicio</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>🎨 Projectivy Launcher</h3>
+            <p class="subtitle" data-i18n="l_proj_desc">Launcher avanzado de Play Store con filas y personalización completa.</p>
+            <div class="btn-row">
+              <button class="btn" onclick="launchPkg('com.spocky.projengmenu')" data-i18n="btn_open">Abrir</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>📺 Google TV Original</h3>
+            <p class="subtitle" data-i18n="l_gtv_desc">Launcher de fábrica (puedes desinstalarlo o restaurarlo en cualquier momento).</p>
+            <div class="btn-row">
+              <button class="btn btn-danger" onclick="runAdbCmd(['shell','pm','uninstall','-k','--user','0','com.google.android.tvlauncher'])" data-i18n="btn_disable_gtv">Desactivar</button>
+              <button class="btn btn-ok" onclick="runAdbCmd(['shell','cmd','package','install-existing','com.google.android.tvlauncher'])" data-i18n="btn_restore_gtv">Restaurar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEBLOAT -->
+      <section id="tab-debloat" class="tab">
+        <h2 data-i18n="debloat_title">Debloat Seguro y Gestor de Paquetes</h2>
+        <p class="subtitle" data-i18n="debloat_sub">Los paquetes críticos están bloqueados con candado para evitar fallos en CH LIST, Wi-Fi o HDMI.</p>
+
+        <div class="ram-estimator" id="debloatRamEst">
+          <span id="debloatRamText">RAM estimada liberada por paquetes desactivados: 0 MB</span>
+        </div>
+
+        <div class="card">
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-primary" id="btnLoadPkgs" data-i18n="btn_load_pkgs">🔄 Cargar estado real desde la TV</button>
+            <button class="btn btn-ok" id="btnProfileSafe" data-i18n="btn_prof_safe">🧹 Aplicar Limpieza Segura</button>
+            <button class="btn btn-warn" id="btnProfileMax" data-i18n="btn_prof_max">⚡ Limpieza Máxima (+ Katniss)</button>
+            <button class="btn" id="btnRestoreAll" data-i18n="btn_restore_all">↩️ Restaurar todos los seguros</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="pkg-list" id="pkgList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RAM & SERVICES -->
+      <section id="tab-ram" class="tab">
+        <h2 data-i18n="ram_title">Monitor de Servicios y RAM (Bajo Demanda)</h2>
+        <p class="subtitle" data-i18n="ram_sub">Pulsa el botón para consultar la memoria real (PSS) de tu TV sin sobrecargarla en segundo plano.</p>
+        <div class="card">
+          <button class="btn btn-primary" id="btnAnalyzeRam" data-i18n="btn_analyze_ram">📊 Analizar Servicios y RAM ahora</button>
+        </div>
+        <div class="ram-stats" id="ramStats" style="display:none;">
+          <div class="stat-box"><div class="stat-val" id="ramTotal">-</div><div class="stat-lbl">Total RAM</div></div>
+          <div class="stat-box"><div class="stat-val" id="ramFree" style="color:var(--ok);">-</div><div class="stat-lbl">Free / Available</div></div>
+          <div class="stat-box"><div class="stat-val" id="ramUsed" style="color:var(--warn);">-</div><div class="stat-lbl">Used RAM</div></div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="ram_top_title">Principales procesos en memoria (PSS)</h3>
+          <div class="pkg-list" id="ramProcesses">
+            <p class="subtitle" style="margin:0;" data-i18n="ram_empty">Pulsa "Analizar Servicios y RAM ahora" para cargar los datos.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: INSTALL APK -->
+      <section id="tab-apk" class="tab">
+        <h2 data-i18n="apk_title">Instalador de Aplicaciones (.apk)</h2>
+        <p class="subtitle" data-i18n="apk_sub">Arrastra aquí tu archivo optimizer.apk o cualquier app de Android TV para instalarla directamente.</p>
+        <div class="card">
+          <div class="dropzone" id="apkDrop">
+            <div style="font-size:36px; margin-bottom:10px;">📦</div>
+            <strong data-i18n="apk_drop_text">Arrastra un archivo .apk aquí o haz clic para seleccionarlo</strong>
+            <input type="file" id="apkFile" accept=".apk" style="display:none;" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: HELP & DISCLAIMER -->
+      <section id="tab-help" class="tab">
+        <h2 data-i18n="help_title">Guía de Ayuda y Aviso de Responsabilidad</h2>
+        <p class="subtitle" data-i18n="help_sub">Lee atentamente antes de modificar paquetes del sistema en tu televisor.</p>
+
+        <div class="disclaimer-box" data-i18n="disclaimer_text">
+          ⚠️ AVISO DE RESPONSABILIDAD: Esta herramienta se ofrece "tal cual" con fines educativos y de optimización personal. Aunque incluye bloqueos de seguridad y copia de seguridad, cada usuario utiliza ADB y modifica su televisor bajo su propia responsabilidad. Haz siempre un Backup antes de empezar.
+        </div>
+
+        <details open>
+          <summary data-i18n="h1_q">1. ¿Cómo activo la Depuración ADB en mi Android TV?</summary>
+          <p data-i18n="h1_a">Ve a Ajustes > Preferencias del dispositivo > Información > pulsa 7 veces en "Compilación". Después entra en Opciones de desarrollador y activa "Depuración USB" y "Depuración de red". Desactívala cuando termines.</p>
+        </details>
+        <details>
+          <summary data-i18n="h2_q">2. ¿Cómo hago un Backup y cómo lo restauro si algo va mal?</summary>
+          <p data-i18n="h2_a">En la pestaña "Conexión y Backup", pulsa "Crear Backup de la TV ahora". Esto guarda la lista de tus apps activas y tu launcher original. Si alguna vez quieres volver atrás, pulsa "Restaurar" en ese backup.</p>
+        </details>
+        <details>
+          <summary data-i18n="h3_q">3. ¿Por qué no se sube mi foto de fondo a GitHub?</summary>
+          <p data-i18n="h3_a">Tu foto se optimiza en tu navegador, se guarda solo en studio/data/wallpapers/ y se envía por Wi-Fi a tu TV. El archivo .gitignore bloquea esa carpeta, tus backups y tu IP.</p>
+        </details>
+      </section>
+
+    </main>
+
+    <!-- INTERACTIVE TERMINAL -->
+    <section class="terminal-drawer">
+      <div class="terminal-bar">
+        <span>💻 <span data-i18n="term_title">Terminal ADB en Vivo</span></span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="padding:3px 8px; font-size:11px;" id="btnCopyTerm" data-i18n="btn_copy">Copiar</button>
+          <button class="btn" style="padding:3px 8px; font-size:11px;" id="btnClearTerm" data-i18n="btn_clear">Limpiar</button>
+        </div>
+      </div>
+      <div class="terminal-out" id="termOut">TV Optimizer Studio v2.0 ready.</div>
+      <form class="terminal-in" id="termForm">
+        <span>adb &gt;</span>
+        <input type="text" id="termInput" placeholder="shell dumpsys meminfo | head -n 20" autocomplete="off" />
+      </form>
+    </section>
+  </div>
+
+  <!-- ADD APP MODAL -->
+  <div class="modal-backdrop" id="addAppModal">
+    <div class="modal">
+      <h3 data-i18n="modal_add_title">Añadir aplicación a la barra de Optimizer</h3>
+      <div class="btn-row" style="margin-top:4px; margin-bottom:10px;">
+        <button class="btn btn-primary" id="btnFetchTvApps" data-i18n="btn_fetch_apps">🔄 Leer apps instaladas en la TV</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="text" id="customAppPkg" placeholder="com.ejemplo.app" />
+        <input type="text" id="customAppLabel" placeholder="Nombre visible" />
+      </div>
+      <button class="btn btn-ok" id="btnAddCustomApp" data-i18n="btn_add_manual">+ Añadir manualmente</button>
+      <div class="modal-list" id="tvAppsList"></div>
+      <div style="text-align:right; margin-top:8px;">
+        <button class="btn" id="btnCloseModal" data-i18n="btn_close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

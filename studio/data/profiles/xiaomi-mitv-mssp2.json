@@ -1,0 +1,223 @@
+{
+  "id": "xiaomi-mitv-mssp2",
+  "name": "Xiaomi Mi TV (mitv-mssp2 / MediaTek 1.5GB)",
+  "packages": [
+    {
+      "pkg": "com.miui.tv.analytics",
+      "risk": "safe",
+      "ram_mb": 6,
+      "es": "Telemetría y analíticas de Xiaomi.",
+      "en": "Xiaomi telemetry and analytics."
+    },
+    {
+      "pkg": "com.xiaomi.statistic",
+      "risk": "safe",
+      "ram_mb": 5,
+      "es": "Recopilación de estadísticas de uso de Xiaomi.",
+      "en": "Xiaomi usage statistics collector."
+    },
+    {
+      "pkg": "com.xiaomo.tv.milegal",
+      "risk": "safe",
+      "ram_mb": 2,
+      "es": "Avisos legales y licencias de Xiaomi.",
+      "en": "Xiaomi legal notices and licenses."
+    },
+    {
+      "pkg": "com.xiaomi.floatingframe",
+      "risk": "safe",
+      "ram_mb": 8,
+      "es": "Anuncios/ventanas flotantes de Xiaomi.",
+      "en": "Xiaomi floating ads/frames."
+    },
+    {
+      "pkg": "com.xm.webcontent",
+      "risk": "safe",
+      "ram_mb": 10,
+      "es": "Contenido web promocional de Xiaomi.",
+      "en": "Xiaomi promotional web content."
+    },
+    {
+      "pkg": "com.mitv.tvhome.mitvplus",
+      "risk": "safe",
+      "ram_mb": 18,
+      "es": "Canales gratuitos con anuncios Mi TV+.",
+      "en": "Mi TV+ ad-supported channels."
+    },
+    {
+      "pkg": "com.mitv.dream",
+      "risk": "safe",
+      "ram_mb": 5,
+      "es": "Salvapantallas promocional de Xiaomi.",
+      "en": "Xiaomi promotional screensaver."
+    },
+    {
+      "pkg": "com.mitv.gallery",
+      "risk": "safe",
+      "ram_mb": 4,
+      "es": "Galería de fotos preinstalada de Xiaomi.",
+      "en": "Preinstalled Xiaomi photo gallery."
+    },
+    {
+      "pkg": "com.xiaomi.mimusic2",
+      "risk": "safe",
+      "ram_mb": 6,
+      "es": "App de música preinstalada de Xiaomi.",
+      "en": "Preinstalled Xiaomi music app."
+    },
+    {
+      "pkg": "com.xiaomi.mitv.updateservice",
+      "risk": "safe",
+      "ram_mb": 8,
+      "es": "Servicio de actualizaciones de apps Xiaomi.",
+      "en": "Xiaomi app update service."
+    },
+    {
+      "pkg": "android.autoinstalls.config.xiaomi.amelie",
+      "risk": "safe",
+      "ram_mb": 2,
+      "es": "Autoinstalador de apps patrocinadas.",
+      "en": "Sponsored apps auto-installer."
+    },
+    {
+      "pkg": "fusion.android.tv.demo",
+      "risk": "safe",
+      "ram_mb": 4,
+      "es": "Modo demostración de tienda.",
+      "en": "Retail store demo mode."
+    },
+    {
+      "pkg": "com.mstar.android.tv.disclaimercustomization",
+      "risk": "safe",
+      "ram_mb": 2,
+      "es": "Aviso legal inicial de MStar/MediaTek.",
+      "en": "MStar/MediaTek initial disclaimer."
+    },
+    {
+      "pkg": "com.google.android.tvrecommendations",
+      "risk": "safe",
+      "ram_mb": 28,
+      "es": "Recomendaciones y filas patrocinadas de Google.",
+      "en": "Google TV recommendations & sponsored rows."
+    },
+    {
+      "pkg": "com.google.android.videos",
+      "risk": "safe",
+      "ram_mb": 12,
+      "es": "Google Play Películas (obsoleto).",
+      "en": "Google Play Movies (deprecated)."
+    },
+    {
+      "pkg": "com.google.android.play.games",
+      "risk": "safe",
+      "ram_mb": 10,
+      "es": "Google Play Juegos.",
+      "en": "Google Play Games."
+    },
+    {
+      "pkg": "com.google.android.feedback",
+      "risk": "safe",
+      "ram_mb": 4,
+      "es": "Envío de informes de error a Google.",
+      "en": "Google crash/feedback reporter."
+    },
+    {
+      "pkg": "com.google.android.syncadapters.calendar",
+      "risk": "safe",
+      "ram_mb": 3,
+      "es": "Sincronización de Google Calendar (innecesario en TV).",
+      "en": "Google Calendar sync (unneeded on TV)."
+    },
+    {
+      "pkg": "com.android.printspooler",
+      "risk": "safe",
+      "ram_mb": 3,
+      "es": "Cola de impresión de Android.",
+      "en": "Android print spooler."
+    },
+    {
+      "pkg": "com.google.android.leanbacklauncher.partnercustomizer",
+      "risk": "safe",
+      "ram_mb": 6,
+      "es": "Personalizador de anuncios del launcher antiguo.",
+      "en": "Old launcher partner ad customizer."
+    },
+    {
+      "pkg": "com.google.android.katniss",
+      "risk": "optional",
+      "ram_mb": 45,
+      "es": "Asistente de Google (voz). Libera ~45 MB de RAM activa si no usas el micrófono del mando.",
+      "en": "Google Assistant (voice). Frees ~45 MB active RAM if you don't use the remote mic."
+    },
+    {
+      "pkg": "com.google.android.tvlauncher",
+      "risk": "optional",
+      "ram_mb": 180,
+      "es": "Launcher original de Google TV. Desactívalo solo cuando ya tengas Optimizer o TV-Detox instalado.",
+      "en": "Stock Google TV Launcher. Disable only after installing Optimizer or TV-Detox."
+    },
+    {
+      "pkg": "com.netflix.ninja",
+      "risk": "optional",
+      "ram_mb": 15,
+      "es": "App de Netflix preinstalada.",
+      "en": "Preinstalled Netflix app."
+    },
+    {
+      "pkg": "com.google.android.youtube.tv",
+      "risk": "optional",
+      "ram_mb": 15,
+      "es": "App de YouTube para TV.",
+      "en": "YouTube for Android TV."
+    },
+    {
+      "pkg": "com.vodafone.vtv.atv.es",
+      "risk": "optional",
+      "ram_mb": 10,
+      "es": "App de Vodafone TV.",
+      "en": "Vodafone TV app."
+    },
+    {
+      "pkg": "com.mitv.tvhome.atv",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: PatchWall. Desactivarlo puede romper el botón CH LIST del mando en Xiaomi.",
+      "en": "LOCKED: PatchWall. Disabling it can break the CH LIST remote button on Xiaomi TVs."
+    },
+    {
+      "pkg": "com.google.android.tungsten.setupwraith",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Asistente inicial. Desactivarlo puede borrar tus contraseñas Wi-Fi guardadas.",
+      "en": "LOCKED: Setup Wizard. Disabling it can wipe saved Wi-Fi passwords."
+    },
+    {
+      "pkg": "com.mediatek.wwtv.tvcenter",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Sintonizador TDT y entradas HDMI.",
+      "en": "LOCKED: Live TV tuner and HDMI inputs."
+    },
+    {
+      "pkg": "com.android.tv.settings",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Ajustes del sistema Android TV.",
+      "en": "LOCKED: Android TV System Settings."
+    },
+    {
+      "pkg": "com.google.android.gms",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Servicios de Google Play.",
+      "en": "LOCKED: Google Play Services."
+    },
+    {
+      "pkg": "com.mi.bluetooth",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Controlador Bluetooth del mando Xiaomi.",
+      "en": "LOCKED: Xiaomi remote Bluetooth controller."
+    }
+  ]
+}

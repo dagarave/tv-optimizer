@@ -3,3 +3,8 @@ key.jks
 *.apk
 .DS_Store
 .idea
+studio/data/config.json
+studio/data/wallpapers/*
+!studio/data/wallpapers/.gitkeep
+studio/apks/*
+!studio/apks/.gitkeep
