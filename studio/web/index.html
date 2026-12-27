@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TV Optimizer Studio v2.1</title>
+  <title>TV Optimizer Studio v2.2</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <div class="brand-logo">O</div>
       <div>
         <h1>TV Optimizer</h1>
-        <span>Studio v2.1</span>
+        <span>Studio v2.2</span>
       </div>
     </div>
 
@@ -136,6 +136,7 @@
               </div>
               <div class="btn-row">
                 <button class="btn btn-primary" id="btnApplyAll" data-i18n="btn_apply_all">✨ Aplicar todo en la TV ahora</button>
+                <button class="btn btn-ok" id="btnSyncApps" data-i18n="btn_sync_apps">🔄 Sincronizar apps reales de la TV</button>
               </div>
             </div>
             <div>
@@ -321,7 +322,7 @@
           <button class="btn" style="padding:3px 8px; font-size:11px;" id="btnClearTerm" data-i18n="btn_clear">Limpiar</button>
         </div>
       </div>
-      <div class="terminal-out" id="termOut">TV Optimizer Studio v2.1 ready.</div>
+      <div class="terminal-out" id="termOut">TV Optimizer Studio v2.2 ready.</div>
       <form class="terminal-in" id="termForm">
         <span>adb &gt;</span>
         <input type="text" id="termInput" placeholder="shell dumpsys meminfo | head -n 20" autocomplete="off" />

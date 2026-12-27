@@ -1,7 +1,7 @@
 @echo off
 title TV Optimizer Studio
 echo ==========================================
-echo    Starting TV Optimizer Studio v2.1...
+echo    Starting TV Optimizer Studio v2.2...
 echo ==========================================
 cd /d "%~dp0"
 python server.py

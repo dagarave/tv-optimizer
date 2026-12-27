@@ -12,7 +12,7 @@ const I18N = {
     backup_sub: "Guarda el estado exacto de tus aplicaciones y launcher original en studio/data/backups/ (privado, nunca se sube a GitHub).",
     btn_create_backup: "💾 Crear Backup de la TV ahora", btn_refresh_backups: "🔄 Actualizar lista", btn_restore: "↩️ Restaurar",
     studio_title: "Personalizar Optimizer en Vivo", studio_sub: "Arrastra las apps para reordenarlas, mueve el reloj, recorta tu foto a 16:9 optimizada o elige un degradado integrado.",
-    lbl_wp_photo: "1. Foto de fondo propia (recorte automático 16:9 optimizado)", btn_apply_all: "✨ Aplicar todo en la TV ahora",
+    lbl_wp_photo: "1. Foto de fondo propia (recorte automático 16:9 optimizado)", btn_apply_all: "✨ Aplicar todo en la TV ahora", btn_sync_apps: "🔄 Sincronizar apps reales de la TV", empty_apps_hint: "Conecta tu TV y pulsa Sincronizar para ver tus apps reales",
     lbl_res: "Resolución de salida", lbl_zoom: "Zoom", lbl_pos_x: "Encuadre horizontal (X)", lbl_pos_y: "Encuadre vertical (Y)",
     lbl_dim: "Oscurecimiento sobre foto propia", lbl_subtitle: "Texto de bienvenida (debajo del reloj)",
     lbl_presets: "O elige un degradado integrado de Optimizer (0 MB extra de imagen)",
@@ -57,7 +57,7 @@ const I18N = {
     backup_sub: "Saves your exact enabled/disabled apps and stock launcher to studio/data/backups/ (private, never pushed to GitHub).",
     btn_create_backup: "💾 Create TV Backup now", btn_refresh_backups: "🔄 Refresh list", btn_restore: "↩️ Restore",
     studio_title: "Customize Optimizer Live", studio_sub: "Drag tiles to reorder, move the clock, crop your photo to optimized 16:9, or pick a built-in gradient.",
-    lbl_wp_photo: "1. Custom background photo (auto 16:9 optimized crop)", btn_apply_all: "✨ Apply everything to TV now",
+    lbl_wp_photo: "1. Custom background photo (auto 16:9 optimized crop)", btn_apply_all: "✨ Apply everything to TV now", btn_sync_apps: "🔄 Sync real TV apps", empty_apps_hint: "Connect your TV and click Sync to load real apps",
     lbl_res: "Output resolution", lbl_zoom: "Zoom", lbl_pos_x: "Horizontal pan (X)", lbl_pos_y: "Vertical pan (Y)",
     lbl_dim: "Dark overlay over custom photo", lbl_subtitle: "Welcome subtitle (under clock)",
     lbl_presets: "Or pick a built-in Optimizer gradient (0 MB extra image)",
@@ -132,13 +132,8 @@ let state = {
   rawImage: null,
   optimizedDataUrl: null,
   optimizedKB: 0,
-  apps: [
-    { pkg: "com.google.android.youtube.tv", label: "YouTube" },
-    { pkg: "com.netflix.ninja", label: "Netflix" },
-    { pkg: "com.amazon.amazonvideo.livingroom", label: "Prime Video" },
-    { pkg: "com.disney.disneyplus", label: "Disney+" },
-    { pkg: "com.plexapp.android", label: "Plex" }
-  ],
+  apps: [],
+  installedTvApps: [],
   dragIndex: null,
   allProfiles: [],
   profilePackages: [],
@@ -221,6 +216,29 @@ async function detectTvAndSelectProfile() {
   } catch (e) {}
 }
 
+async function syncTvApps(overwrite = true) {
+  const adb_path = $("adbPath").value.trim() || "adb";
+  logTerm("Reading real installed TV apps via ADB ...");
+  try {
+    const res = await api("/api/tv_apps", { adb_path });
+    logTerm(res.output || (res.ok ? "[OK]" : "[ERROR]"));
+    if (res.ok && Array.isArray(res.apps)) {
+      state.installedTvApps = res.apps;
+      if (overwrite || state.apps.length === 0) {
+        state.apps = res.apps.slice(0, 6);
+        renderTiles();
+        updateRamEstimate();
+        api("/api/config", { apps: state.apps }).catch(() => {});
+      }
+    }
+    return res;
+  } catch (e) {
+    logTerm(`[Sync Error] ${e.message}`);
+    return { ok: false, apps: [] };
+  }
+}
+
+
 function updateRamEstimate() {
   const baseMb = 12.0;
   let wpMb = 0;
@@ -284,6 +302,17 @@ function processCrop() {
 function renderTiles() {
   const box = $("tvTiles");
   box.innerHTML = "";
+  if (state.apps.length === 0) {
+    const hint = document.createElement("div");
+    hint.className = "tv-tile";
+    hint.style.gridColumn = "span 5";
+    hint.style.cursor = "pointer";
+    hint.style.fontWeight = "400";
+    hint.style.opacity = "0.85";
+    hint.textContent = I18N[state.lang].empty_apps_hint || "Conecta tu TV para cargar tus apps reales";
+    hint.onclick = () => syncTvApps(true);
+    box.appendChild(hint);
+  }
   state.apps.forEach((app, idx) => {
     const el = document.createElement("div");
     el.className = "tv-tile";
@@ -323,7 +352,7 @@ function renderTiles() {
 
 function openAddModal() {
   $("addAppModal").classList.add("open");
-  renderModalAppList(COMMON_TV_APPS);
+  renderModalAppList(state.installedTvApps.length ? state.installedTvApps : COMMON_TV_APPS);
 }
 
 function renderModalAppList(list) {
@@ -539,11 +568,11 @@ async function init() {
     const ip = $("tvIp").value.trim();
     if (!ip) { logTerm("[!] Please enter your TV IP first (e.g. 192.168.1.50:5555)"); return; }
     const res = await runAdbCmd(["connect", ip]);
-    if (res.ok) detectTvAndSelectProfile();
+    if (res.ok) { await detectTvAndSelectProfile(); if (state.apps.length === 0) await syncTvApps(true); }
   };
   $("btnDevices").onclick = async () => {
     const res = await runAdbCmd(["devices"]);
-    if (res.ok) detectTvAndSelectProfile();
+    if (res.ok) { await detectTvAndSelectProfile(); if (state.apps.length === 0) await syncTvApps(true); }
   };
   $("btnGrantPerm").onclick = () => runAdbCmd(["shell", "pm", "grant", "com.optimizer.tvhome", "android.permission.READ_EXTERNAL_STORAGE"]);
   $("btnReboot").onclick = () => runAdbCmd(["reboot"]);
@@ -578,6 +607,8 @@ async function init() {
     };
     reader.readAsDataURL(file);
   };
+
+  $("btnSyncApps").onclick = () => syncTvApps(true);
 
   $("btnApplyAll").onclick = async () => {
     const adb_path = $("adbPath").value.trim() || "adb";
@@ -629,11 +660,8 @@ async function init() {
     $("customAppLabel").value = "";
   };
   $("btnFetchTvApps").onclick = async () => {
-    const res = await runAdbCmd(["shell", "pm", "list", "packages", "-3"]);
-    if (!res.ok) return;
-    const pkgs = res.output.split(/\r?\n/).map(l => l.replace("package:", "").trim()).filter(Boolean);
-    const list = pkgs.map(p => ({ pkg: p, label: p.split(".").pop() }));
-    renderModalAppList([...COMMON_TV_APPS, ...list]);
+    const res = await syncTvApps(false);
+    if (res.ok && res.apps.length) renderModalAppList(res.apps);
   };
 
   // Debloat

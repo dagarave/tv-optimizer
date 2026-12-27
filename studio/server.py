@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TV Optimizer Studio v2.1 - Local ADB Bridge & Web Server
+TV Optimizer Studio v2.2 - Local ADB Bridge & Web Server
 Zero external dependencies (Python 3 standard library only).
 """
 import base64
@@ -39,13 +39,7 @@ DEFAULT_CONFIG = {
     "clockpos": "left",
     "quick": [],
     "autotv": False,
-    "apps": [
-        {"pkg": "com.google.android.youtube.tv", "label": "YouTube"},
-        {"pkg": "com.netflix.ninja", "label": "Netflix"},
-        {"pkg": "com.amazon.amazonvideo.livingroom", "label": "Prime Video"},
-        {"pkg": "com.disney.disneyplus", "label": "Disney+"},
-        {"pkg": "com.plexapp.android", "label": "Plex"}
-    ]
+    "apps": []
 }
 
 def load_config():
@@ -87,6 +81,82 @@ def run_adb(args_list, adb_path=None, timeout=30):
     except Exception as e:
         return {"ok": False, "code": -3, "output": str(e), "cmd": " ".join(cmd)}
 
+
+KNOWN_APP_LABELS = {
+    "com.google.android.youtube.tv": "YouTube",
+    "com.netflix.ninja": "Netflix",
+    "com.amazon.amazonvideo.livingroom": "Prime Video",
+    "com.disney.disneyplus": "Disney+",
+    "com.wbd.stream": "Max",
+    "com.hbo.hbonow": "HBO",
+    "com.plexapp.android": "Plex",
+    "org.xbmc.kodi": "Kodi",
+    "com.spotify.tv.android": "Spotify",
+    "com.movistarplus.androidtv": "Movistar+",
+    "es.rtve.rtveplay.tv": "RTVE Play",
+    "com.atresplayer.tv": "Atresplayer",
+    "com.mitele.androidtv": "Mitele",
+    "com.mediatek.wwtv.tvcenter": "TV / TDT",
+    "com.dazn": "DAZN",
+    "com.apple.atve.androidtv.appletv": "Apple TV",
+    "com.skyshowtime.skyshowtime.google": "SkyShowtime",
+    "com.filmin.androidtv": "Filmin",
+    "tv.twitch.android.app": "Twitch",
+    "com.teamsmart.videomanager.tv": "SmartTube",
+    "com.liskovsoft.smarttubetv.beta": "SmartTube Beta",
+    "com.vodafone.vtv.atv.es": "Vodafone TV",
+    "com.orange.tv.es": "Orange TV",
+    "com.tivimate.player": "TiviMate",
+    "ar.tvplayer.tv": "TiviMate",
+    "org.videolan.vlc": "VLC",
+    "com.stremio.one": "Stremio",
+    "com.jellyfin.androidtv": "Jellyfin",
+    "com.google.android.play.games": "Play Games",
+}
+
+SKIP_TV_APPS = {
+    "com.optimizer.tvhome",
+    "com.ansub.tvhome",
+    "com.google.android.tvlauncher",
+    "com.google.android.apps.tv.launcherx",
+    "com.google.android.leanbacklauncher",
+    "com.android.tv.settings",
+    "com.android.vending",
+    "com.mitv.tvhome.atv",
+}
+
+def nice_app_label(pkg):
+    if pkg in KNOWN_APP_LABELS:
+        return KNOWN_APP_LABELS[pkg]
+    parts = [p for p in pkg.split(".") if p not in ("com", "org", "net", "es", "tv", "android", "androidtv", "google", "app")]
+    name = parts[-1] if parts else pkg.split(".")[-1]
+    return name.capitalize()
+
+def query_real_tv_apps(adb_path=None):
+    pkgs = []
+    seen = set()
+    r = run_adb(["shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LEANBACK_LAUNCHER"], adb_path=adb_path)
+    if r["ok"]:
+        for line in r["output"].splitlines():
+            line = line.strip()
+            if "/" in line and not line.startswith("priority"):
+                pkg = line.split("/")[0].strip()
+                if pkg and pkg not in seen and pkg not in SKIP_TV_APPS:
+                    seen.add(pkg)
+                    pkgs.append(pkg)
+    if not pkgs:
+        r2 = run_adb(["shell", "pm", "list", "packages", "-3"], adb_path=adb_path)
+        if not r2["ok"]:
+            return {"ok": False, "output": r2["output"], "apps": []}
+        for line in r2["output"].splitlines():
+            if line.startswith("package:"):
+                pkg = line.replace("package:", "").strip()
+                if pkg and pkg not in seen and pkg not in SKIP_TV_APPS:
+                    seen.add(pkg)
+                    pkgs.append(pkg)
+    apps = [{"pkg": p, "label": nice_app_label(p)} for p in pkgs]
+    return {"ok": True, "apps": apps, "output": f"Found {len(apps)} real TV apps."}
+
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -117,7 +187,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/ping":
-            return self.send_json({"ok": True, "version": "2.1.0"})
+            return self.send_json({"ok": True, "version": "2.2.0"})
 
         if path == "/api/config":
             return self.send_json(load_config())
@@ -181,6 +251,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         if path == "/api/config":
             cfg = save_config(body)
             return self.send_json({"ok": True, "config": cfg})
+
+        if path == "/api/tv_apps":
+            adb_path = body.get("adb_path")
+            return self.send_json(query_real_tv_apps(adb_path=adb_path))
 
         if path == "/api/device_info":
             adb_path = body.get("adb_path")
@@ -312,7 +386,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 def main():
     url = f"http://localhost:{PORT}"
     print("=" * 50)
-    print(f"  TV Optimizer Studio v2.1 running at: {url}")
+    print(f"  TV Optimizer Studio v2.2 running at: {url}")
     print("  Keep this window open while using the web app.")
     print("  Press Ctrl+C to stop.")
     print("=" * 50)
