@@ -1,6 +1,11 @@
 {
   "id": "xiaomi-mitv-mssp2",
-  "name": "Xiaomi Mi TV (mitv-mssp2 / MediaTek 1.5GB)",
+  "name": "Xiaomi Mi TV / PatchWall (MediaTek / Amlogic)",
+  "match_brands": [
+    "xiaomi",
+    "mitv",
+    "redmi"
+  ],
   "packages": [
     {
       "pkg": "com.miui.tv.analytics",
@@ -146,14 +151,14 @@
       "pkg": "com.google.android.katniss",
       "risk": "optional",
       "ram_mb": 45,
-      "es": "Asistente de Google (voz). Libera ~45 MB de RAM activa si no usas el micrófono del mando.",
-      "en": "Google Assistant (voice). Frees ~45 MB active RAM if you don't use the remote mic."
+      "es": "Asistente de Google (voz). Libera ~45 MB si no usas el micrófono del mando.",
+      "en": "Google Assistant (voice). Frees ~45 MB if you don't use the remote mic."
     },
     {
       "pkg": "com.google.android.tvlauncher",
       "risk": "optional",
       "ram_mb": 180,
-      "es": "Launcher original de Google TV. Desactívalo solo cuando ya tengas Optimizer o TV-Detox instalado.",
+      "es": "Launcher original de Google TV. Desactívalo solo tras instalar Optimizer o TV-Detox.",
       "en": "Stock Google TV Launcher. Disable only after installing Optimizer or TV-Detox."
     },
     {
@@ -171,24 +176,17 @@
       "en": "YouTube for Android TV."
     },
     {
-      "pkg": "com.vodafone.vtv.atv.es",
-      "risk": "optional",
-      "ram_mb": 10,
-      "es": "App de Vodafone TV.",
-      "en": "Vodafone TV app."
-    },
-    {
       "pkg": "com.mitv.tvhome.atv",
       "risk": "critical",
       "ram_mb": 0,
-      "es": "BLOQUEADO: PatchWall. Desactivarlo puede romper el botón CH LIST del mando en Xiaomi.",
-      "en": "LOCKED: PatchWall. Disabling it can break the CH LIST remote button on Xiaomi TVs."
+      "es": "BLOQUEADO (Xiaomi): PatchWall. Desactivarlo puede romper el botón CH LIST del mando.",
+      "en": "LOCKED (Xiaomi): PatchWall. Disabling it can break the CH LIST remote button."
     },
     {
       "pkg": "com.google.android.tungsten.setupwraith",
       "risk": "critical",
       "ram_mb": 0,
-      "es": "BLOQUEADO: Asistente inicial. Desactivarlo puede borrar tus contraseñas Wi-Fi guardadas.",
+      "es": "BLOQUEADO: Asistente inicial. Desactivarlo puede borrar contraseñas Wi-Fi guardadas.",
       "en": "LOCKED: Setup Wizard. Disabling it can wipe saved Wi-Fi passwords."
     },
     {
@@ -216,8 +214,8 @@
       "pkg": "com.mi.bluetooth",
       "risk": "critical",
       "ram_mb": 0,
-      "es": "BLOQUEADO: Controlador Bluetooth del mando Xiaomi.",
-      "en": "LOCKED: Xiaomi remote Bluetooth controller."
+      "es": "BLOQUEADO (Xiaomi): Controlador Bluetooth del mando.",
+      "en": "LOCKED (Xiaomi): Remote Bluetooth controller."
     }
   ]
 }

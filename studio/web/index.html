@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TV Optimizer Studio v2.0</title>
+  <title>TV Optimizer Studio v2.1</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <div class="brand-logo">O</div>
       <div>
         <h1>TV Optimizer</h1>
-        <span>Studio v2.0</span>
+        <span>Studio v2.1</span>
       </div>
     </div>
 
@@ -44,13 +44,13 @@
       <!-- TAB 1: CONNECTION & BACKUP -->
       <section id="tab-connect" class="tab active">
         <h2 data-i18n="connect_title">Conexión ADB y Copia de Seguridad</h2>
-        <p class="subtitle" data-i18n="connect_sub">Conecta tu Android TV y guarda un punto de restauración antes de hacer cambios.</p>
+        <p class="subtitle" data-i18n="connect_sub">Compatible con cualquier Android TV / Google TV. Conecta tu televisor y guarda un backup antes de hacer cambios.</p>
 
         <div class="card">
           <div class="grid-2">
             <div>
               <label data-i18n="lbl_ip">IP y puerto de la TV</label>
-              <input type="text" id="tvIp" placeholder="192.168.2.40:5555" />
+              <input type="text" id="tvIp" placeholder="192.168.1.50:5555" />
             </div>
             <div>
               <label data-i18n="lbl_adb">Ruta de adb.exe (o simplemente "adb")</label>
@@ -64,6 +64,7 @@
             <button class="btn" id="btnSaveCfg" data-i18n="btn_save_cfg">Guardar configuración</button>
             <button class="btn btn-warn" id="btnReboot" data-i18n="btn_reboot">Reiniciar TV</button>
           </div>
+          <div class="device-badge" id="deviceBadge">📺 <span id="deviceInfoText"></span></div>
         </div>
 
         <div class="card">
@@ -80,7 +81,7 @@
       <!-- TAB 2: CUSTOMIZE OPTIMIZER -->
       <section id="tab-studio" class="tab">
         <h2 data-i18n="studio_title">Personalizar Optimizer en Vivo</h2>
-        <p class="subtitle" data-i18n="studio_sub">Arrastra las apps para reordenarlas, añade o quita accesos, recorta tu foto a 16:9 optimizada y mira el impacto en RAM.</p>
+        <p class="subtitle" data-i18n="studio_sub">Arrastra las apps para reordenarlas, mueve el reloj, recorta tu foto a 16:9 optimizada o elige un degradado integrado.</p>
 
         <div class="ram-estimator" id="ramEstimator">
           <span id="ramEstText">Calculando RAM estimada...</span>
@@ -91,7 +92,7 @@
           <div class="tv-dim" id="tvDimOverlay"></div>
           <div class="tv-ui">
             <div class="tv-top">
-              <div>
+              <div class="tv-clock-wrap" id="tvClockWrap">
                 <div class="tv-date" id="prevDate">Domingo, 27 de diciembre</div>
                 <div class="tv-clock" id="prevClock">21:30</div>
                 <div class="tv-sub" id="prevSub"></div>
@@ -138,24 +139,32 @@
               </div>
             </div>
             <div>
-              <label><span data-i18n="lbl_dim">Oscurecimiento sobre la foto</span>: <strong id="dimVal">35%</strong></label>
+              <label><span data-i18n="lbl_dim">Oscurecimiento sobre foto propia</span>: <strong id="dimVal">35%</strong></label>
               <input type="range" id="dimRange" min="0" max="85" value="35" />
               <label style="margin-top:12px;" data-i18n="lbl_subtitle">Texto de bienvenida (debajo del reloj)</label>
               <input type="text" id="subtitleInput" placeholder="Ej: Salón" />
-              <div class="grid-2" style="margin-top:12px;">
+              <div class="grid-3" style="margin-top:12px;">
                 <div>
-                  <label data-i18n="lbl_clock">Formato de reloj</label>
+                  <label data-i18n="lbl_clock">Formato reloj</label>
                   <select id="clockSelect">
                     <option value="auto">Auto (TV)</option>
                     <option value="24">24 horas</option>
-                    <option value="12">12 horas (AM/PM)</option>
+                    <option value="12">12 horas</option>
                   </select>
                 </div>
                 <div>
-                  <label data-i18n="lbl_autotv">Autoarranque en TDT</label>
+                  <label data-i18n="lbl_clockpos">Posición reloj</label>
+                  <select id="clockPosSelect">
+                    <option value="left" data-i18n="pos_left">Izquierda</option>
+                    <option value="center" data-i18n="pos_center">Centro</option>
+                    <option value="right" data-i18n="pos_right">Derecha</option>
+                  </select>
+                </div>
+                <div>
+                  <label data-i18n="lbl_autotv">Autoarranque TDT</label>
                   <select id="autoTvSelect">
                     <option value="0" data-i18n="opt_off">Desactivado</option>
-                    <option value="1" data-i18n="opt_on">Activado al encender</option>
+                    <option value="1" data-i18n="opt_on">Activado</option>
                   </select>
                 </div>
               </div>
@@ -179,11 +188,10 @@
       <section id="tab-launchers" class="tab">
         <h2 data-i18n="launchers_title">Selector de Launchers</h2>
         <p class="subtitle" data-i18n="launchers_sub">Cambia en un clic entre Optimizer, TV-Detox, Projectivy o el launcher original de Google TV.</p>
-
         <div class="grid-2">
           <div class="card">
             <h3>⚡ Optimizer (com.optimizer.tvhome)</h3>
-            <p class="subtitle" data-i18n="l_opt_desc">Tu fork ultraligero con foto propia, subtítulo y autoarranque TDT.</p>
+            <p class="subtitle" data-i18n="l_opt_desc">Fork ultraligero con foto propia, posición de reloj, subtítulo y autoarranque TDT.</p>
             <div class="btn-row">
               <button class="btn btn-primary" onclick="launchApp('com.optimizer.tvhome/com.ansub.tvhome.MainActivity')" data-i18n="btn_open">Abrir</button>
               <button class="btn btn-ok" onclick="setHome('com.optimizer.tvhome/com.ansub.tvhome.MainActivity')" data-i18n="btn_sethome">Fijar como Inicio</button>
@@ -205,8 +213,8 @@
             </div>
           </div>
           <div class="card">
-            <h3>📺 Google TV Original</h3>
-            <p class="subtitle" data-i18n="l_gtv_desc">Launcher de fábrica (puedes desinstalarlo o restaurarlo en cualquier momento).</p>
+            <h3>📺 Android TV / Google TV Original</h3>
+            <p class="subtitle" data-i18n="l_gtv_desc">Launcher de fábrica (puedes desactivarlo o restaurarlo en cualquier momento).</p>
             <div class="btn-row">
               <button class="btn btn-danger" onclick="runAdbCmd(['shell','pm','uninstall','-k','--user','0','com.google.android.tvlauncher'])" data-i18n="btn_disable_gtv">Desactivar</button>
               <button class="btn btn-ok" onclick="runAdbCmd(['shell','cmd','package','install-existing','com.google.android.tvlauncher'])" data-i18n="btn_restore_gtv">Restaurar</button>
@@ -218,15 +226,23 @@
       <!-- TAB 4: DEBLOAT -->
       <section id="tab-debloat" class="tab">
         <h2 data-i18n="debloat_title">Debloat Seguro y Gestor de Paquetes</h2>
-        <p class="subtitle" data-i18n="debloat_sub">Los paquetes críticos están bloqueados con candado para evitar fallos en CH LIST, Wi-Fi o HDMI.</p>
+        <p class="subtitle" data-i18n="debloat_sub">Elige el perfil de tu televisor (Universal para cualquier Android TV, o específico de Xiaomi). Los paquetes críticos están bloqueados.</p>
 
         <div class="ram-estimator" id="debloatRamEst">
           <span id="debloatRamText">RAM estimada liberada por paquetes desactivados: 0 MB</span>
         </div>
 
         <div class="card">
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div>
+              <label data-i18n="lbl_profile">Perfil de televisor</label>
+              <select id="profileSelect"></select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary" id="btnLoadPkgs" data-i18n="btn_load_pkgs">🔄 Cargar estado real desde la TV</button>
+            </div>
+          </div>
           <div class="btn-row" style="margin-top:0;">
-            <button class="btn btn-primary" id="btnLoadPkgs" data-i18n="btn_load_pkgs">🔄 Cargar estado real desde la TV</button>
             <button class="btn btn-ok" id="btnProfileSafe" data-i18n="btn_prof_safe">🧹 Aplicar Limpieza Segura</button>
             <button class="btn btn-warn" id="btnProfileMax" data-i18n="btn_prof_max">⚡ Limpieza Máxima (+ Katniss)</button>
             <button class="btn" id="btnRestoreAll" data-i18n="btn_restore_all">↩️ Restaurar todos los seguros</button>
@@ -305,7 +321,7 @@
           <button class="btn" style="padding:3px 8px; font-size:11px;" id="btnClearTerm" data-i18n="btn_clear">Limpiar</button>
         </div>
       </div>
-      <div class="terminal-out" id="termOut">TV Optimizer Studio v2.0 ready.</div>
+      <div class="terminal-out" id="termOut">TV Optimizer Studio v2.1 ready.</div>
       <form class="terminal-in" id="termForm">
         <span>adb &gt;</span>
         <input type="text" id="termInput" placeholder="shell dumpsys meminfo | head -n 20" autocomplete="off" />

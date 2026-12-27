@@ -1,0 +1,133 @@
+{
+  "id": "generic-android-tv",
+  "name": "Android TV / Google TV (Universal)",
+  "match_brands": [],
+  "packages": [
+    {
+      "pkg": "com.google.android.tvrecommendations",
+      "risk": "safe",
+      "ram_mb": 28,
+      "es": "Recomendaciones y filas patrocinadas de Google TV.",
+      "en": "Google TV recommendations & sponsored rows."
+    },
+    {
+      "pkg": "com.google.android.videos",
+      "risk": "safe",
+      "ram_mb": 12,
+      "es": "Google Play Películas (obsoleto).",
+      "en": "Google Play Movies (deprecated)."
+    },
+    {
+      "pkg": "com.google.android.play.games",
+      "risk": "safe",
+      "ram_mb": 10,
+      "es": "Google Play Juegos.",
+      "en": "Google Play Games."
+    },
+    {
+      "pkg": "com.google.android.music",
+      "risk": "safe",
+      "ram_mb": 8,
+      "es": "Google Play Música (obsoleto).",
+      "en": "Google Play Music (deprecated)."
+    },
+    {
+      "pkg": "com.google.android.feedback",
+      "risk": "safe",
+      "ram_mb": 4,
+      "es": "Envío de informes de error a Google.",
+      "en": "Google crash/feedback reporter."
+    },
+    {
+      "pkg": "com.google.android.syncadapters.calendar",
+      "risk": "safe",
+      "ram_mb": 3,
+      "es": "Sincronización de Google Calendar (innecesario en TV).",
+      "en": "Google Calendar sync (unneeded on TV)."
+    },
+    {
+      "pkg": "com.google.android.syncadapters.contacts",
+      "risk": "safe",
+      "ram_mb": 3,
+      "es": "Sincronización de Contactos (innecesario en TV).",
+      "en": "Google Contacts sync (unneeded on TV)."
+    },
+    {
+      "pkg": "com.android.printspooler",
+      "risk": "safe",
+      "ram_mb": 3,
+      "es": "Cola de impresión de Android.",
+      "en": "Android print spooler."
+    },
+    {
+      "pkg": "com.google.android.leanbacklauncher.partnercustomizer",
+      "risk": "safe",
+      "ram_mb": 6,
+      "es": "Personalizador de anuncios del launcher.",
+      "en": "Launcher partner ad customizer."
+    },
+    {
+      "pkg": "com.google.android.katniss",
+      "risk": "optional",
+      "ram_mb": 45,
+      "es": "Asistente de Google (voz). Libera ~45 MB si no usas el micrófono del mando.",
+      "en": "Google Assistant (voice). Frees ~45 MB if you don't use the remote mic."
+    },
+    {
+      "pkg": "com.google.android.tvlauncher",
+      "risk": "optional",
+      "ram_mb": 180,
+      "es": "Launcher original de Android TV. Desactívalo solo tras instalar Optimizer o TV-Detox.",
+      "en": "Stock Android TV Launcher. Disable only after installing Optimizer or TV-Detox."
+    },
+    {
+      "pkg": "com.google.android.apps.tv.launcherx",
+      "risk": "optional",
+      "ram_mb": 190,
+      "es": "Launcher original de Google TV (versiones modernas). Desactívalo solo tras instalar otro launcher.",
+      "en": "Stock Google TV Launcher (newer devices). Disable only after installing another launcher."
+    },
+    {
+      "pkg": "com.netflix.ninja",
+      "risk": "optional",
+      "ram_mb": 15,
+      "es": "App de Netflix preinstalada.",
+      "en": "Preinstalled Netflix app."
+    },
+    {
+      "pkg": "com.google.android.youtube.tv",
+      "risk": "optional",
+      "ram_mb": 15,
+      "es": "App de YouTube para TV.",
+      "en": "YouTube for Android TV."
+    },
+    {
+      "pkg": "com.google.android.tungsten.setupwraith",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Asistente inicial. Desactivarlo puede borrar contraseñas Wi-Fi guardadas.",
+      "en": "LOCKED: Setup Wizard. Disabling it can wipe saved Wi-Fi passwords."
+    },
+    {
+      "pkg": "com.android.tv.settings",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Ajustes del sistema Android TV.",
+      "en": "LOCKED: Android TV System Settings."
+    },
+    {
+      "pkg": "com.google.android.gms",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Servicios de Google Play.",
+      "en": "LOCKED: Google Play Services."
+    },
+    {
+      "pkg": "com.android.vending",
+      "risk": "critical",
+      "ram_mb": 0,
+      "es": "BLOQUEADO: Google Play Store.",
+      "en": "LOCKED: Google Play Store."
+    }
+  ]
+}

@@ -97,8 +97,7 @@ public class MainActivity extends Activity {
 
     private static final String PREF_INPUT_NAMES = "inputnames", PREF_HIDDEN_INPUTS = "hiddeninputs";
     private static final String PREF_CLOCK = "clock", PREF_FAKE_INPUTS = "fakeinputs";
-    // Optimizer: nuevas preferencias
-    private static final String PREF_SUBTITLE = "subtitle", PREF_DIM = "dim", PREF_AUTOTV = "autotv";
+    private static final String PREF_SUBTITLE = "subtitle", PREF_DIM = "dim", PREF_AUTOTV = "autotv", PREF_CLOCK_POS = "clockpos";
     private static final String CUSTOM_WP_PNG = "/sdcard/Pictures/fondo_tv.png";
     private static final String CUSTOM_WP_JPG = "/sdcard/Pictures/fondo_tv.jpg";
     private static boolean bootTvHandled = false;
@@ -140,6 +139,7 @@ public class MainActivity extends Activity {
     private static Typeface regular, semibold;
 
     private FrameLayout root;
+    private LinearLayout clockBox;
     private TextView subtitleView;
     private int tileW, tileH, gridTop;
     private final List<View> tiles = new ArrayList<>();
@@ -188,8 +188,8 @@ public class MainActivity extends Activity {
         root.setClipChildren(false);
         scroller.addView(root, new FrameLayout.LayoutParams(-1, -2));
 
-        LinearLayout clock = new LinearLayout(this);
-        clock.setOrientation(LinearLayout.VERTICAL);
+        clockBox = new LinearLayout(this);
+        clockBox.setOrientation(LinearLayout.VERTICAL);
         shownLocale = java.util.Locale.getDefault();
         String day = Strings.datePattern();
         TextClock date = clock(day, day, px(30), 0xA8FFFFFF, regular);
@@ -199,20 +199,20 @@ public class MainActivity extends Activity {
         time.setLetterSpacing(-0.028f);
         time.setFontFeatureSettings("tnum");
         time.setIncludeFontPadding(false);
-        clock.addView(date, new LinearLayout.LayoutParams(-2, -2));
+        clockBox.addView(date, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
         tp.topMargin = px(-20);
-        clock.addView(time, tp);
+        clockBox.addView(time, tp);
 
-        // Optimizer: subtítulo / texto de bienvenida opcional
         subtitleView = text(px(32), 0xE6FFFFFF, regular);
         subtitleView.setShadowLayer(px(6), 0, px(2), 0xAA000000);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
         sp.topMargin = px(4);
-        clock.addView(subtitleView, sp);
+        clockBox.addView(subtitleView, sp);
         updateSubtitle();
 
-        root.addView(clock, at(px(MARGIN), px(92), -2, -2));
+        root.addView(clockBox, clockLayoutParams());
+        applyClockPosition();
 
         moveHint = text(px(24), 0xA8FFFFFF, regular);
         moveHint.setText(Strings.t("Use the arrows to move it, then press OK"));
@@ -235,12 +235,38 @@ public class MainActivity extends Activity {
             else cm.registerNetworkCallback(new NetworkRequest.Builder().build(), networkChanged);
         } catch (Exception ignored) {}
 
-        // Optimizer: autoarranque en TDT solo al encender la TV (< 2 min desde el arranque)
         if (!bootTvHandled && "1".equals(prefs().getString(PREF_AUTOTV, "0"))
                 && SystemClock.elapsedRealtime() < 120000) {
             bootTvHandled = true;
             openLiveTv();
         }
+    }
+
+    private FrameLayout.LayoutParams clockLayoutParams() {
+        String pos = prefs().getString(PREF_CLOCK_POS, "left");
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2);
+        if ("center".equalsIgnoreCase(pos)) {
+            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = px(92);
+        } else if ("right".equalsIgnoreCase(pos)) {
+            lp.gravity = Gravity.TOP | Gravity.END;
+            lp.rightMargin = px(MARGIN);
+            lp.topMargin = px(155); // below top-right network/quick icons
+        } else {
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = px(MARGIN);
+            lp.topMargin = px(92);
+        }
+        return lp;
+    }
+
+    private void applyClockPosition() {
+        if (clockBox == null) return;
+        String pos = prefs().getString(PREF_CLOCK_POS, "left");
+        if ("center".equalsIgnoreCase(pos)) clockBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        else if ("right".equalsIgnoreCase(pos)) clockBox.setGravity(Gravity.END);
+        else clockBox.setGravity(Gravity.START);
+        clockBox.setLayoutParams(clockLayoutParams());
     }
 
     private void updateSubtitle() {
@@ -280,13 +306,15 @@ public class MainActivity extends Activity {
         setIntent(intent);
         boolean clock = intent != null && intent.hasExtra("clock");
         boolean reload = intent != null && ("1".equals(intent.getStringExtra("reload"))
-                || intent.hasExtra("wallpaper") || intent.hasExtra("dim") || intent.hasExtra("subtitle"));
+                || intent.hasExtra("wallpaper") || intent.hasExtra("dim")
+                || intent.hasExtra("subtitle") || intent.hasExtra("clockpos"));
         boolean changed = saveConfig(intent);
         if (clock) {
             recreate();
         } else if (reload) {
             showWallpaper(wallpaper());
             updateSubtitle();
+            applyClockPosition();
             if (changed) buildTiles();
         } else if (changed) {
             buildTiles();
@@ -298,12 +326,13 @@ public class MainActivity extends Activity {
         String apps = intent.getStringExtra("apps");
         String quick = intent.getStringExtra("quick");
         String clock = intent.getStringExtra("clock");
+        String clockpos = intent.getStringExtra("clockpos");
         String fake = intent.getStringExtra("fakeinputs");
         String wp = intent.getStringExtra("wallpaper");
         String dim = intent.getStringExtra("dim");
         String sub = intent.getStringExtra("subtitle");
         String autotv = intent.getStringExtra("autotv");
-        if (apps == null && quick == null && clock == null && fake == null
+        if (apps == null && quick == null && clock == null && clockpos == null && fake == null
                 && wp == null && dim == null && sub == null && autotv == null) return false;
 
         SharedPreferences prefs = getSharedPreferences(PREFS, 0);
@@ -325,6 +354,11 @@ public class MainActivity extends Activity {
             clock = clock.trim();
             if (clock.isEmpty() || clock.equalsIgnoreCase("auto")) e.remove(PREF_CLOCK);
             else e.putString(PREF_CLOCK, clock);
+        }
+        if (clockpos != null) {
+            clockpos = clockpos.trim().toLowerCase(java.util.Locale.ROOT);
+            if (clockpos.equals("center") || clockpos.equals("right")) e.putString(PREF_CLOCK_POS, clockpos);
+            else e.putString(PREF_CLOCK_POS, "left");
         }
         if (wp != null) {
             wp = wp.trim();
@@ -471,7 +505,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // Optimizer: carga foto local (/sdcard/Pictures/fondo_tv.png o .jpg) con recorte 16:9 y oscurecimiento
     private Drawable customBackground() {
         File f = new File(CUSTOM_WP_PNG);
         if (!f.exists()) f = new File(CUSTOM_WP_JPG);

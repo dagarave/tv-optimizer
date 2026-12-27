@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TV Optimizer Studio v2.0 - Local ADB Bridge & Web Server
+TV Optimizer Studio v2.1 - Local ADB Bridge & Web Server
 Zero external dependencies (Python 3 standard library only).
 """
 import base64
@@ -29,13 +29,14 @@ for d in (PROFILES_DIR, WALLPAPERS_DIR, BACKUPS_DIR):
     os.makedirs(d, exist_ok=True)
 
 DEFAULT_CONFIG = {
-    "tv_ip": "192.168.2.40:5555",
+    "tv_ip": "",
     "adb_path": "adb",
     "lang": "es",
-    "wallpaper_mode": "Custom",
+    "wallpaper_mode": "Dusk",
     "dim": 35,
     "subtitle": "",
     "clock": "auto",
+    "clockpos": "left",
     "quick": [],
     "autotv": False,
     "apps": [
@@ -43,8 +44,7 @@ DEFAULT_CONFIG = {
         {"pkg": "com.netflix.ninja", "label": "Netflix"},
         {"pkg": "com.amazon.amazonvideo.livingroom", "label": "Prime Video"},
         {"pkg": "com.disney.disneyplus", "label": "Disney+"},
-        {"pkg": "com.plexapp.android", "label": "Plex"},
-        {"pkg": "org.xbmc.kodi", "label": "Kodi"}
+        {"pkg": "com.plexapp.android", "label": "Plex"}
     ]
 }
 
@@ -117,7 +117,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/ping":
-            return self.send_json({"ok": True, "version": "2.0.0"})
+            return self.send_json({"ok": True, "version": "2.1.0"})
 
         if path == "/api/config":
             return self.send_json(load_config())
@@ -182,6 +182,20 @@ class StudioHandler(BaseHTTPRequestHandler):
             cfg = save_config(body)
             return self.send_json({"ok": True, "config": cfg})
 
+        if path == "/api/device_info":
+            adb_path = body.get("adb_path")
+            brand = run_adb(["shell", "getprop", "ro.product.manufacturer"], adb_path=adb_path)
+            if not brand["ok"]:
+                return self.send_json({"ok": False, "output": brand["output"]})
+            model = run_adb(["shell", "getprop", "ro.product.model"], adb_path=adb_path)
+            ver = run_adb(["shell", "getprop", "ro.build.version.release"], adb_path=adb_path)
+            return self.send_json({
+                "ok": True,
+                "brand": brand["output"].strip(),
+                "model": model["output"].strip(),
+                "android": ver["output"].strip()
+            })
+
         if path == "/api/adb":
             args = body.get("args")
             raw_cmd = body.get("raw")
@@ -233,19 +247,17 @@ class StudioHandler(BaseHTTPRequestHandler):
                 snap = json.load(f)
 
             logs = []
-            # Re-enable packages that were enabled in the backup
             cur_dis_r = run_adb(["shell", "pm", "list", "packages", "-d"], adb_path=adb_path)
             cur_dis = set(l.replace("package:", "").strip() for l in cur_dis_r["output"].splitlines() if l.startswith("package:"))
             snap_ena = set(snap.get("enabled_packages", []))
-            to_restore = cur_dis.intersection(snap_ena)
-            for pkg in sorted(to_restore):
+            for pkg in sorted(cur_dis.intersection(snap_ena)):
                 r = run_adb(["shell", "pm", "enable", "--user", "0", pkg], adb_path=adb_path)
                 logs.append(f"enable {pkg}: {'OK' if r['ok'] else r['output']}")
 
-            # Restore Google TV launcher if it was enabled in backup
-            if "com.google.android.tvlauncher" in snap_ena:
-                r = run_adb(["shell", "cmd", "package", "install-existing", "com.google.android.tvlauncher"], adb_path=adb_path)
-                logs.append(f"install-existing tvlauncher: {'OK' if r['ok'] else r['output']}")
+            for stock in ("com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx"):
+                if stock in snap_ena:
+                    r = run_adb(["shell", "cmd", "package", "install-existing", stock], adb_path=adb_path)
+                    logs.append(f"install-existing {stock}: {'OK' if r['ok'] else r['output']}")
 
             if snap.get("default_home"):
                 r = run_adb(["shell", "cmd", "package", "set-home-activity", snap["default_home"]], adb_path=adb_path)
@@ -300,7 +312,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 def main():
     url = f"http://localhost:{PORT}"
     print("=" * 50)
-    print(f"  TV Optimizer Studio v2.0 running at: {url}")
+    print(f"  TV Optimizer Studio v2.1 running at: {url}")
     print("  Keep this window open while using the web app.")
     print("  Press Ctrl+C to stop.")
     print("=" * 50)

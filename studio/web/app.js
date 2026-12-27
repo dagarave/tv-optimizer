@@ -4,25 +4,27 @@ const I18N = {
     nav_connect: "Conexión y Backup", nav_studio: "Personalizar Optimizer", nav_launchers: "Launchers",
     nav_debloat: "Debloat y Paquetes", nav_ram: "Servicios y RAM", nav_apk: "Instalar APKs", nav_help: "Ayuda y Aviso Legal",
     bridge_checking: "Comprobando puente...", bridge_on: "Puente Python activo", bridge_off: "Puente desconectado",
-    connect_title: "Conexión ADB y Copia de Seguridad", connect_sub: "Conecta tu Android TV y guarda un punto de restauración antes de hacer cambios.",
+    connect_title: "Conexión ADB y Copia de Seguridad", connect_sub: "Compatible con cualquier Android TV / Google TV. Conecta tu televisor y guarda un backup antes de hacer cambios.",
     lbl_ip: "IP y puerto de la TV", lbl_adb: "Ruta de adb.exe (o simplemente 'adb')",
     btn_connect: "Conectar a la TV", btn_devices: "Ver dispositivos", btn_grant: "Dar permiso de fondo a Optimizer",
     btn_reboot: "Reiniciar TV", btn_save_cfg: "Guardar configuración",
     backup_title: "🛡️ Copia de Seguridad y Restauración (Recomendado antes de empezar)",
     backup_sub: "Guarda el estado exacto de tus aplicaciones y launcher original en studio/data/backups/ (privado, nunca se sube a GitHub).",
     btn_create_backup: "💾 Crear Backup de la TV ahora", btn_refresh_backups: "🔄 Actualizar lista", btn_restore: "↩️ Restaurar",
-    studio_title: "Personalizar Optimizer en Vivo", studio_sub: "Arrastra las apps para reordenarlas, añade o quita accesos, recorta tu foto a 16:9 optimizada y mira el impacto en RAM.",
+    studio_title: "Personalizar Optimizer en Vivo", studio_sub: "Arrastra las apps para reordenarlas, mueve el reloj, recorta tu foto a 16:9 optimizada o elige un degradado integrado.",
     lbl_wp_photo: "1. Foto de fondo propia (recorte automático 16:9 optimizado)", btn_apply_all: "✨ Aplicar todo en la TV ahora",
     lbl_res: "Resolución de salida", lbl_zoom: "Zoom", lbl_pos_x: "Encuadre horizontal (X)", lbl_pos_y: "Encuadre vertical (Y)",
-    lbl_dim: "Oscurecimiento sobre la foto", lbl_subtitle: "Texto de bienvenida (debajo del reloj)",
-    lbl_presets: "O elige un degradado integrado de Optimizer (0 MB extra de imagen)", lbl_clock: "Formato de reloj",
-    lbl_autotv: "Autoarranque en TDT", opt_off: "Desactivado", opt_on: "Activado al encender", lbl_quick: "Atajos arriba a la derecha",
+    lbl_dim: "Oscurecimiento sobre foto propia", lbl_subtitle: "Texto de bienvenida (debajo del reloj)",
+    lbl_presets: "O elige un degradado integrado de Optimizer (0 MB extra de imagen)",
+    lbl_clock: "Formato reloj", lbl_clockpos: "Posición reloj", pos_left: "Izquierda", pos_center: "Centro", pos_right: "Derecha",
+    lbl_autotv: "Autoarranque TDT", opt_off: "Desactivado", opt_on: "Activado", lbl_quick: "Atajos arriba a la derecha",
     launchers_title: "Selector de Launchers", launchers_sub: "Cambia en un clic entre Optimizer, TV-Detox, Projectivy o el launcher original de Google TV.",
-    l_opt_desc: "Tu fork ultraligero con foto propia, subtítulo y autoarranque TDT.",
+    l_opt_desc: "Fork ultraligero con foto propia, posición de reloj, subtítulo y autoarranque TDT.",
     l_detox_desc: "Versión original minimalista de 52 KB.", l_proj_desc: "Launcher avanzado de Play Store con filas y personalización completa.",
-    l_gtv_desc: "Launcher de fábrica (puedes desinstalarlo o restaurarlo en cualquier momento).",
+    l_gtv_desc: "Launcher de fábrica (puedes desactivarlo o restaurarlo en cualquier momento).",
     btn_open: "Abrir", btn_sethome: "Fijar como Inicio", btn_disable_gtv: "Desactivar", btn_restore_gtv: "Restaurar",
-    debloat_title: "Debloat Seguro y Gestor de Paquetes", debloat_sub: "Los paquetes críticos están bloqueados con candado para evitar fallos en CH LIST, Wi-Fi o HDMI.",
+    debloat_title: "Debloat Seguro y Gestor de Paquetes", debloat_sub: "Elige el perfil de tu televisor (Universal para cualquier Android TV, o específico de Xiaomi). Los paquetes críticos están bloqueados.",
+    lbl_profile: "Perfil de televisor",
     btn_load_pkgs: "🔄 Cargar estado real desde la TV", btn_prof_safe: "🧹 Aplicar Limpieza Segura",
     btn_prof_max: "⚡ Limpieza Máxima (+ Katniss)", btn_restore_all: "↩️ Restaurar todos los seguros",
     ram_title: "Monitor de Servicios y RAM (Bajo Demanda)", ram_sub: "Pulsa el botón para consultar la memoria real (PSS) de tu TV sin sobrecargarla en segundo plano.",
@@ -47,25 +49,27 @@ const I18N = {
     nav_connect: "Connection & Backup", nav_studio: "Customize Optimizer", nav_launchers: "Launchers",
     nav_debloat: "Debloat & Packages", nav_ram: "Services & RAM", nav_apk: "Install APKs", nav_help: "Help & Disclaimer",
     bridge_checking: "Checking bridge...", bridge_on: "Python bridge online", bridge_off: "Bridge offline",
-    connect_title: "ADB Connection & Backup", connect_sub: "Connect your Android TV and create a restore point before making changes.",
+    connect_title: "ADB Connection & Backup", connect_sub: "Works with any Android TV / Google TV. Connect your TV and create a restore point before making changes.",
     lbl_ip: "TV IP & Port", lbl_adb: "Path to adb.exe (or just 'adb')",
     btn_connect: "Connect to TV", btn_devices: "List devices", btn_grant: "Grant Wallpaper Permission",
     btn_reboot: "Reboot TV", btn_save_cfg: "Save configuration",
     backup_title: "🛡️ Backup & Restore (Recommended before starting)",
     backup_sub: "Saves your exact enabled/disabled apps and stock launcher to studio/data/backups/ (private, never pushed to GitHub).",
     btn_create_backup: "💾 Create TV Backup now", btn_refresh_backups: "🔄 Refresh list", btn_restore: "↩️ Restore",
-    studio_title: "Customize Optimizer Live", studio_sub: "Drag tiles to reorder, add/remove apps, crop your photo to optimized 16:9, and see live RAM impact.",
+    studio_title: "Customize Optimizer Live", studio_sub: "Drag tiles to reorder, move the clock, crop your photo to optimized 16:9, or pick a built-in gradient.",
     lbl_wp_photo: "1. Custom background photo (auto 16:9 optimized crop)", btn_apply_all: "✨ Apply everything to TV now",
     lbl_res: "Output resolution", lbl_zoom: "Zoom", lbl_pos_x: "Horizontal pan (X)", lbl_pos_y: "Vertical pan (Y)",
-    lbl_dim: "Dark overlay over photo", lbl_subtitle: "Welcome subtitle (under clock)",
-    lbl_presets: "Or pick a built-in Optimizer gradient (0 MB extra image)", lbl_clock: "Clock format",
-    lbl_autotv: "Auto-boot to Live TV", opt_off: "Disabled", opt_on: "Enabled on boot", lbl_quick: "Top-right shortcuts",
+    lbl_dim: "Dark overlay over custom photo", lbl_subtitle: "Welcome subtitle (under clock)",
+    lbl_presets: "Or pick a built-in Optimizer gradient (0 MB extra image)",
+    lbl_clock: "Clock format", lbl_clockpos: "Clock position", pos_left: "Left", pos_center: "Center", pos_right: "Right",
+    lbl_autotv: "Auto-boot Live TV", opt_off: "Disabled", opt_on: "Enabled", lbl_quick: "Top-right shortcuts",
     launchers_title: "Launcher Switcher", launchers_sub: "Switch in one click between Optimizer, TV-Detox, Projectivy, or stock Google TV.",
-    l_opt_desc: "Your ultra-light fork with custom wallpaper, subtitle, and Live TV auto-boot.",
+    l_opt_desc: "Ultra-light fork with custom wallpaper, clock position, subtitle, and Live TV auto-boot.",
     l_detox_desc: "Original 52 KB minimalist launcher.", l_proj_desc: "Advanced Play Store launcher with custom rows.",
     l_gtv_desc: "Stock factory launcher (disable or restore anytime).",
     btn_open: "Open", btn_sethome: "Set as Default Home", btn_disable_gtv: "Disable", btn_restore_gtv: "Restore",
-    debloat_title: "Safe Debloat & Package Manager", debloat_sub: "Critical packages are locked to protect CH LIST, Wi-Fi passwords, and HDMI inputs.",
+    debloat_title: "Safe Debloat & Package Manager", debloat_sub: "Select your TV profile (Universal for any Android TV, or Xiaomi-specific). Critical packages are locked.",
+    lbl_profile: "TV Profile",
     btn_load_pkgs: "🔄 Load real state from TV", btn_prof_safe: "🧹 Apply Safe Cleanup",
     btn_prof_max: "⚡ Max Cleanup (+ Katniss)", btn_restore_all: "↩️ Restore all safe packages",
     ram_title: "Services & RAM Monitor (On Demand)", ram_sub: "Click to inspect real PSS memory usage without polling in the background.",
@@ -88,18 +92,23 @@ const I18N = {
   }
 };
 
+// Exact visual match to Optimizer's 14 built-in gradients + Custom
 const PRESETS = [
-  { name: "Custom", css: "linear-gradient(135deg,#38bdf8,#818cf8,#f472b6)" },
-  { name: "Dusk", css: "linear-gradient(180deg,#15100f,#050405)" },
-  { name: "Midnight", css: "linear-gradient(180deg,#0e1220,#040509)" },
-  { name: "Plum", css: "linear-gradient(180deg,#170e19,#050306)" },
-  { name: "Forest", css: "linear-gradient(180deg,#0c150f,#030604)" },
-  { name: "Graphite", css: "linear-gradient(180deg,#151617,#050506)" },
-  { name: "Ocean", css: "linear-gradient(180deg,#0a1517,#030607)" },
-  { name: "Ember", css: "linear-gradient(180deg,#190d08,#060303)" },
-  { name: "Sunset", css: "linear-gradient(180deg,#8c3a5e,#22101e)" },
-  { name: "Lagoon", css: "linear-gradient(180deg,#14588e,#0a1632)" },
-  { name: "Aurora", css: "linear-gradient(180deg,#0f4048,#08141c)" }
+  { name: "Custom", dot: "#38bdf8", css: "linear-gradient(135deg,#38bdf8,#818cf8,#f472b6)" },
+  { name: "Dusk", dot: "#ff8048", css: "radial-gradient(circle at 8% -10%, rgba(255,128,72,0.38), transparent 65%), radial-gradient(circle at 100% 110%, rgba(170,60,140,0.32), transparent 55%), linear-gradient(180deg,#15100f,#0a0809,#050405)" },
+  { name: "Midnight", dot: "#4a6cff", css: "radial-gradient(circle at 8% -10%, rgba(74,108,255,0.40), transparent 65%), radial-gradient(circle at 100% 110%, rgba(90,60,200,0.32), transparent 55%), linear-gradient(180deg,#0e1220,#080a13,#040509)" },
+  { name: "Plum", dot: "#c050b4", css: "radial-gradient(circle at 8% -10%, rgba(192,80,180,0.40), transparent 65%), radial-gradient(circle at 100% 110%, rgba(100,64,210,0.32), transparent 55%), linear-gradient(180deg,#170e19,#0c070d,#050306)" },
+  { name: "Forest", dot: "#50b478", css: "radial-gradient(circle at 8% -10%, rgba(80,180,120,0.36), transparent 65%), radial-gradient(circle at 100% 110%, rgba(40,150,130,0.30), transparent 55%), linear-gradient(180deg,#0c150f,#070c09,#030604)" },
+  { name: "Graphite", dot: "#94a3b8", css: "radial-gradient(circle at 8% -10%, rgba(255,255,255,0.22), transparent 65%), radial-gradient(circle at 100% 110%, rgba(160,180,200,0.18), transparent 55%), linear-gradient(180deg,#151617,#0b0c0d,#050506)" },
+  { name: "Ocean", dot: "#26b4c8", css: "radial-gradient(circle at 8% -10%, rgba(38,180,200,0.38), transparent 65%), radial-gradient(circle at 100% 110%, rgba(42,100,192,0.32), transparent 55%), linear-gradient(180deg,#0a1517,#060c0e,#030607)" },
+  { name: "Ember", dot: "#ff5a24", css: "radial-gradient(circle at 8% -10%, rgba(255,90,36,0.42), transparent 65%), radial-gradient(circle at 100% 110%, rgba(200,40,60,0.34), transparent 55%), linear-gradient(180deg,#190d08,#0d0605,#060303)" },
+  { name: "Sunset", dot: "#ff8a4c", css: "radial-gradient(circle at 8% -10%, rgba(255,138,76,0.65), transparent 65%), radial-gradient(circle at 100% 110%, rgba(224,69,122,0.55), transparent 55%), linear-gradient(180deg,#8c3a5e,#5e2348,#22101e)" },
+  { name: "Lagoon", dot: "#30c8e0", css: "radial-gradient(circle at 8% -10%, rgba(48,200,224,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(122,76,224,0.52), transparent 55%), linear-gradient(180deg,#14588e,#15366e,#0a1632)" },
+  { name: "Aurora", dot: "#38e0a0", css: "radial-gradient(circle at 8% -10%, rgba(56,224,160,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(160,80,240,0.58), transparent 55%), linear-gradient(180deg,#0f4048,#0f2e3a,#08141c)" },
+  { name: "Coral", dot: "#ffb070", css: "radial-gradient(circle at 8% -10%, rgba(255,176,112,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(224,64,144,0.48), transparent 55%), linear-gradient(180deg,#c0604e,#8a3456,#2e1230)" },
+  { name: "Iris", dot: "#c080ff", css: "radial-gradient(circle at 8% -10%, rgba(192,128,255,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(74,124,255,0.52), transparent 55%), linear-gradient(180deg,#5a3cae,#3a2a84,#16123a)" },
+  { name: "Meadow", dot: "#a8e070", css: "radial-gradient(circle at 8% -10%, rgba(168,224,112,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(48,168,168,0.45), transparent 55%), linear-gradient(180deg,#2e6e4c,#1c4a40,#0a201e)" },
+  { name: "Gold", dot: "#ffd060", css: "radial-gradient(circle at 8% -10%, rgba(255,208,96,0.60), transparent 65%), radial-gradient(circle at 100% 110%, rgba(255,80,64,0.48), transparent 55%), linear-gradient(180deg,#b07624,#86401e,#2a1410)" }
 ];
 
 const COMMON_TV_APPS = [
@@ -119,7 +128,7 @@ const COMMON_TV_APPS = [
 
 let state = {
   lang: "es",
-  selectedWp: "Custom",
+  selectedWp: "Dusk",
   rawImage: null,
   optimizedDataUrl: null,
   optimizedKB: 0,
@@ -131,6 +140,7 @@ let state = {
     { pkg: "com.plexapp.android", label: "Plex" }
   ],
   dragIndex: null,
+  allProfiles: [],
   profilePackages: [],
   disabledSet: new Set()
 };
@@ -143,6 +153,15 @@ function logTerm(msg) {
   el.scrollTop = el.scrollHeight;
 }
 
+function updateLiveClock() {
+  const now = new Date();
+  const mode = $("clockSelect").value;
+  const use12 = mode === "12";
+  const locale = state.lang === "es" ? "es-ES" : "en-US";
+  $("prevDate").textContent = now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+  $("prevClock").textContent = now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: use12 });
+}
+
 function applyLang(lang) {
   state.lang = lang;
   document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
@@ -153,6 +172,7 @@ function applyLang(lang) {
   });
   renderPackages();
   updateRamEstimate();
+  updateLiveClock();
 }
 
 async function api(path, body = null) {
@@ -178,7 +198,29 @@ window.launchApp = (comp) => runAdbCmd(["shell", "am", "start", "-n", comp]);
 window.launchPkg = (pkg) => runAdbCmd(["shell", "monkey", "-p", pkg, "-c", "android.intent.category.LEANBACK_LAUNCHER", "1"]);
 window.setHome = (comp) => runAdbCmd(["shell", "cmd", "package", "set-home-activity", comp]);
 
-/* === RAM ESTIMATOR === */
+function selectProfileById(id) {
+  const found = state.allProfiles.find(p => p.id === id) || state.allProfiles[0];
+  if (!found) return;
+  $("profileSelect").value = found.id;
+  state.profilePackages = found.packages || [];
+  renderPackages();
+  updateRamEstimate();
+}
+
+async function detectTvAndSelectProfile() {
+  const adb_path = $("adbPath").value.trim() || "adb";
+  try {
+    const info = await api("/api/device_info", { adb_path });
+    if (info.ok && info.model) {
+      $("deviceInfoText").textContent = `${info.brand} ${info.model} (Android ${info.android})`;
+      $("deviceBadge").classList.add("show");
+      const hay = `${info.brand} ${info.model}`.toLowerCase();
+      const matched = state.allProfiles.find(p => (p.match_brands || []).some(b => hay.includes(b)));
+      selectProfileById(matched ? matched.id : "generic-android-tv");
+    }
+  } catch (e) {}
+}
+
 function updateRamEstimate() {
   const baseMb = 12.0;
   let wpMb = 0;
@@ -208,7 +250,6 @@ function updateRamEstimate() {
     : `🧹 Estimated RAM freed by disabled packages: <strong>~${freedDebloat} MB</strong>`;
 }
 
-/* === 16:9 IMAGE OPTIMIZER & CROPPER === */
 function processCrop() {
   if (!state.rawImage) return;
   const [tw, th] = $("cropRes").value.split("x").map(Number);
@@ -233,7 +274,6 @@ function processCrop() {
   ctx.fillRect(0, 0, tw, th);
   ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 
-  // Optimized JPEG 86% (decoded natively by Android BitmapFactory even as fondo_tv.png)
   const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
   state.optimizedDataUrl = dataUrl;
   state.optimizedKB = Math.round((dataUrl.length * 3) / 4 / 1024);
@@ -241,7 +281,6 @@ function processCrop() {
   updatePreview();
 }
 
-/* === DRAG & DROP TILES === */
 function renderTiles() {
   const box = $("tvTiles");
   box.innerHTML = "";
@@ -257,19 +296,12 @@ function renderTiles() {
       renderTiles();
       updateRamEstimate();
     };
-
-    el.ondragstart = () => {
-      state.dragIndex = idx;
-      el.classList.add("dragging");
-    };
+    el.ondragstart = () => { state.dragIndex = idx; el.classList.add("dragging"); };
     el.ondragend = () => {
       el.classList.remove("dragging");
       document.querySelectorAll(".tv-tile").forEach(t => t.classList.remove("drag-over"));
     };
-    el.ondragover = (e) => {
-      e.preventDefault();
-      el.classList.add("drag-over");
-    };
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("drag-over"); };
     el.ondragleave = () => el.classList.remove("drag-over");
     el.ondrop = (e) => {
       e.preventDefault();
@@ -282,7 +314,6 @@ function renderTiles() {
     box.appendChild(el);
   });
 
-  // Add '+' button
   const addBtn = document.createElement("div");
   addBtn.className = "tv-tile tile-add";
   addBtn.textContent = "+";
@@ -318,14 +349,23 @@ function updatePreview() {
   const preview = $("tvPreview");
   const dim = $("dimRange").value;
   $("dimVal").textContent = dim + "%";
-  $("tvDimOverlay").style.background = `rgba(0,0,0,${dim / 100})`;
   $("prevSub").textContent = $("subtitleInput").value;
 
+  // Clock alignment
+  const cw = $("tvClockWrap");
+  cw.classList.remove("pos-center", "pos-right");
+  const cpos = $("clockPosSelect").value;
+  if (cpos === "center") cw.classList.add("pos-center");
+  else if (cpos === "right") cw.classList.add("pos-right");
+
+  // Background + dim (dim applies to Custom photo only, matching Optimizer APK)
   if (state.selectedWp === "Custom" && state.optimizedDataUrl) {
-    preview.style.backgroundImage = `url(${state.optimizedDataUrl})`;
+    preview.style.background = `url("${state.optimizedDataUrl}") center/cover no-repeat`;
+    $("tvDimOverlay").style.background = `rgba(0,0,0,${dim / 100})`;
   } else {
     const p = PRESETS.find(x => x.name === state.selectedWp) || PRESETS[1];
-    preview.style.backgroundImage = p.css;
+    preview.style.background = p.css;
+    $("tvDimOverlay").style.background = "rgba(0,0,0,0)";
   }
 
   const quicks = [...document.querySelectorAll(".q-chk:checked")].map(c => c.value);
@@ -335,6 +375,7 @@ function updatePreview() {
   if (quicks.includes("picture")) icons += "🖼️ ";
   icons += "📶";
   $("prevQuick").textContent = icons;
+  updateLiveClock();
   updateRamEstimate();
 }
 
@@ -344,7 +385,7 @@ function renderSwatches() {
   PRESETS.forEach(p => {
     const btn = document.createElement("button");
     btn.className = "swatch" + (state.selectedWp === p.name ? " active" : "");
-    btn.textContent = p.name;
+    btn.innerHTML = `<span class="swatch-dot" style="background:${p.dot};"></span>${p.name}`;
     btn.onclick = () => {
       state.selectedWp = p.name;
       renderSwatches();
@@ -453,20 +494,30 @@ async function init() {
       $("bridgeStatus").dataset.i18n = "bridge_on";
     }
     const cfg = await api("/api/config");
-    $("tvIp").value = cfg.tv_ip || "192.168.2.40:5555";
+    $("tvIp").value = cfg.tv_ip || "";
     $("adbPath").value = cfg.adb_path || "adb";
     $("dimRange").value = cfg.dim ?? 35;
     $("subtitleInput").value = cfg.subtitle || "";
     $("clockSelect").value = cfg.clock || "auto";
+    $("clockPosSelect").value = cfg.clockpos || "left";
     $("autoTvSelect").value = cfg.autotv ? "1" : "0";
-    state.selectedWp = cfg.wallpaper_mode || "Custom";
+    state.selectedWp = cfg.wallpaper_mode || "Dusk";
     if (Array.isArray(cfg.apps) && cfg.apps.length) state.apps = cfg.apps;
     applyLang(cfg.lang || "es");
 
     const profs = await api("/api/profiles");
     if (profs.profiles && profs.profiles.length) {
-      state.profilePackages = profs.profiles[0].packages;
-      renderPackages();
+      state.allProfiles = profs.profiles;
+      const sel = $("profileSelect");
+      sel.innerHTML = "";
+      profs.profiles.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => selectProfileById(sel.value);
+      selectProfileById("generic-android-tv");
     }
     loadBackups();
   } catch (e) {
@@ -477,14 +528,23 @@ async function init() {
   renderSwatches();
   renderTiles();
   updatePreview();
+  setInterval(updateLiveClock, 30000);
 
-  // Connection & Backup buttons
+  // Connection & Backup
   $("btnSaveCfg").onclick = async () => {
     await api("/api/config", { tv_ip: $("tvIp").value.trim(), adb_path: $("adbPath").value.trim() });
     logTerm("[Saved] studio/data/config.json updated.");
   };
-  $("btnConnect").onclick = () => runAdbCmd(["connect", $("tvIp").value.trim()]);
-  $("btnDevices").onclick = () => runAdbCmd(["devices"]);
+  $("btnConnect").onclick = async () => {
+    const ip = $("tvIp").value.trim();
+    if (!ip) { logTerm("[!] Please enter your TV IP first (e.g. 192.168.1.50:5555)"); return; }
+    const res = await runAdbCmd(["connect", ip]);
+    if (res.ok) detectTvAndSelectProfile();
+  };
+  $("btnDevices").onclick = async () => {
+    const res = await runAdbCmd(["devices"]);
+    if (res.ok) detectTvAndSelectProfile();
+  };
   $("btnGrantPerm").onclick = () => runAdbCmd(["shell", "pm", "grant", "com.optimizer.tvhome", "android.permission.READ_EXTERNAL_STORAGE"]);
   $("btnReboot").onclick = () => runAdbCmd(["reboot"]);
   $("btnCreateBackup").onclick = async () => {
@@ -497,8 +557,7 @@ async function init() {
   $("btnRefreshBackups").onclick = loadBackups;
 
   // Studio events
-  $("dimRange").oninput = updatePreview;
-  $("subtitleInput").oninput = updatePreview;
+  ["dimRange", "subtitleInput", "clockSelect", "clockPosSelect"].forEach(id => $(id).oninput = updatePreview);
   document.querySelectorAll(".q-chk").forEach(c => c.onchange = updatePreview);
   ["cropRes", "cropZoom", "cropX", "cropY"].forEach(id => $(id).oninput = processCrop);
 
@@ -530,13 +589,14 @@ async function init() {
     const dim = $("dimRange").value;
     const sub = $("subtitleInput").value.trim() || "none";
     const clock = $("clockSelect").value;
+    const clockpos = $("clockPosSelect").value;
     const autotv = $("autoTvSelect").value;
     const quicks = [...document.querySelectorAll(".q-chk:checked")].map(c => c.value).join(",") || "none";
     const appsCsv = state.apps.map(a => a.pkg).join(",") || "auto";
 
     await api("/api/config", {
       wallpaper_mode: state.selectedWp, dim: Number(dim),
-      subtitle: sub === "none" ? "" : sub, clock, autotv: autotv === "1",
+      subtitle: sub === "none" ? "" : sub, clock, clockpos, autotv: autotv === "1",
       apps: state.apps
     });
 
@@ -547,6 +607,7 @@ async function init() {
       "--es", "dim", String(dim),
       "--es", "subtitle", sub,
       "--es", "clock", clock,
+      "--es", "clockpos", clockpos,
       "--es", "quick", quicks,
       "--es", "autotv", autotv,
       "--es", "reload", "1"
