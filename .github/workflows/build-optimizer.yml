@@ -24,24 +24,24 @@ jobs:
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install Android SDK 34
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build optimizer.apk
         run: |
-          chmod +x build.sh
-          ./build.sh
-          # Normalize output filename
-          if [ -f tvhome.apk ] && [ ! -f optimizer.apk ]; then
-            cp tvhome.apk optimizer.apk
-          fi
-          ls -lh *.apk
+          sh build.sh
+          cp out/tvhome.apk out/optimizer.apk
+          ls -lh out/optimizer.apk
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: optimizer-apk
-          path: optimizer.apk
+          path: out/optimizer.apk
 
       - name: Publish Public Latest Release (no GitHub login required to download)
         uses: softprops/action-gh-release@v2
@@ -52,5 +52,5 @@ jobs:
             Compilación automática de **TV Optimizer**.
             Descarga directa de `optimizer.apk` (no requiere cuenta de GitHub).
           files: |
-            optimizer.apk
+            out/optimizer.apk
           make_latest: true
