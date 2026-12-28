@@ -1,5 +1,28 @@
 # Changelog — TV Optimizer & TV Optimizer Studio
 
+## [v3.4.2] - 2026-12-28
+### Fixed & Improved / Corregido y Mejorado
+- **Aplicar fondo en 1 clic desde la tarjeta de previsualización:** el botón se adapta automáticamente al tipo de fondo elegido (**`🎨 Aplicar degradado en la TV`**, **`🚩 Subir y aplicar bandera en la TV`** o **`🖼️ Subir y aplicar foto en la TV`**).
+- **Aplicación independiente del fondo (`/api/optimizer/apply_background`):** sube y aplica la foto, bandera o degradado al instante en el televisor sin necesidad de pulsar el botón de la otra tarjeta y sin tocar reloj, subtítulo ni aplicaciones.
+
+---
+
+## [v3.4.1] - 2026-12-28
+### Improved / Mejorado
+- **Estado visual claro en la lista de Debloat:** cada servicio muestra ahora una etiqueta explícita (**`● ACTIVO en TV`** en verde o **`○ DESACTIVADO`** en naranja con fila atenuada) y botones sin ambigüedad (`Desactivar app` / `Reactivar app`).
+- **Consumo de RAM real y estimado por servicio:** muestra entre paréntesis la memoria PSS real que ocupa el proceso en ese instante (`en RAM ahora: X MB`) o su ahorro estimado (`estimado: ~X-Y MB`) si está en reposo.
+
+---
+
+## [v3.4.0] - 2026-12-28
+### Added / Añadido
+- **⚡ Modo Turbo de Interfaz:** control rápido de escala de animaciones (`Normal 1x`, `Rápido 0.5x`, `Instantáneo 0x`) en la pestaña 3, 100 % seguro y multimarca.
+- **📊 Escáner Top 10 consumidores de RAM y 🧹 Limpiar 2.º plano:** consulta los 10 procesos con mayor PSS (`dumpsys meminfo`) y libera memoria al vuelo (`am kill-all` + `pm trim-caches`) sin desactivar paquetes.
+- **🔓 Cesión de Inicio en 1 clic para Android TV 10/11:** si Android retiene `com.google.android.tvlauncher`, la pestaña 4 ofrece un botón reversible (`pm disable-user`) protegido contra Google TV (`launcherx`).
+- **➕ Añadir apps desde el simulador 16:9 y 🚩 Fondos degradados de banderas:** botón interactivo `+ Añadir` dentro de la vista previa, arrastre desde la lista de apps al simulador y 12 fondos degradados de banderas (España y principales países de GitHub).
+
+---
+
 ## [v3.3.3] - 2026-12-28
 ### Added / Añadido
 - **Gestión inteligente de Launchers (Android TV 10/11+):** soporte para `RoleManager` (`android.app.role.HOME`), detección dinámica de actividades HOME de cualquier marca y botones con estado real (**`✅ Inicio actual`** deshabilitado vs. **`Poner como Inicio`**).

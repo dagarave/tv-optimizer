@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TV Optimizer Studio v3.3.3</title>
+<title>TV Optimizer Studio v3.4.2</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -99,6 +99,30 @@
   }
   .grad-swatch:hover { transform: scale(1.06); }
   .grad-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .flag-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 8px 0 6px; }
+  .flag-swatch {
+    height: 34px; border-radius: 8px; cursor: pointer; border: 2px solid rgba(255,255,255,0.16);
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 0.72rem; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    transition: transform .12s, border-color .12s;
+  }
+  .flag-swatch:hover { transform: scale(1.05); border-color: rgba(255,255,255,0.65); }
+  .flag-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .tv-tile.add-btn {
+    pointer-events: auto; cursor: pointer; border: 1px dashed rgba(147, 197, 253, 0.55);
+    background: rgba(59, 130, 246, 0.22); color: #fff;
+  }
+  .tv-tile.add-btn:hover { background: rgba(59, 130, 246, 0.42); border-color: #93c5fd; }
+  .quick-add-box {
+    display: none; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+    background: var(--card2); border: 1px solid var(--accent);
+  }
+  .quick-add-box.open { display: block; }
+  .top-ram-row {
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+    border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 0.8rem;
+  }
+  .top-ram-bar { height: 6px; border-radius: 99px; background: var(--accent); min-width: 6px; }
 
   /* Interactive 16:9 TV Preview & Cropper */
   .crop-stage {
@@ -219,6 +243,9 @@
   .pkg-item.active-item {
     border-color: #16a34a; background: rgba(20, 83, 45, 0.25);
   }
+  .pkg-item.disabled-item {
+    opacity: 0.72; border-style: dashed; background: #101622;
+  }
   .pkg-meta { min-width: 0; }
   .pkg-name { font-weight: 600; font-size: 0.9rem; }
   .pkg-id { font-family: ui-monospace, monospace; font-size: 0.76rem; color: var(--muted); word-break: break-all; }
@@ -321,7 +348,7 @@
 
 <header>
   <div class="brand">
-    📺 TV Optimizer Studio <span class="badge" data-i18n="verBadge">v3.3.3 Blindado</span>
+    📺 TV Optimizer Studio <span class="badge" data-i18n="verBadge">v3.4.2 Blindado</span>
   </div>
   <div class="row">
     <span id="ramHeaderBadge" class="badge" style="cursor:pointer; display:none;" onclick="refreshRam(true)">🧠 RAM: --</span>
@@ -439,10 +466,18 @@
                 <div class="tv-tile util">HDMI 1</div>
                 <div class="tv-tile util">HDMI 2</div>
                 <div class="tv-tile util" data-i18n="tileSettings">⚙ Ajustes</div>
-                <div class="tv-tile util" data-i18n="tileAdd">+ Añadir</div>
+                <div class="tv-tile util add-btn" onclick="toggleQuickAddApps(event)" data-i18n="tileAdd">+ Añadir</div>
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="quick-add-box" id="quickAddAppsBox">
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <strong style="font-size:0.84rem;" data-i18n="quickAddTitle">➕ Añadir app directamente a la pantalla de inicio</strong>
+            <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="toggleQuickAddApps()">✕</button>
+          </div>
+          <div id="quickAddAppsList" class="row" style="gap:6px;"></div>
         </div>
 
         <div class="hint-bar" data-i18n="dragHint">
@@ -473,12 +508,15 @@
           <span><span data-i18n="mGpuLbl">RAM GPU:</span> <strong id="mGpu">1.76 MB</strong></span>
         </div>
         <div class="row" style="margin-top:12px;">
-          <button class="ok" id="btnUploadBg" onclick="uploadWallpaper()" disabled data-i18n="btnUploadBg">⬆️ Subir fondo recortado a la TV</button>
-          <button class="sec" onclick="clearWallpaper()" data-i18n="btnUseGrad">Usar degradado</button>
+          <button class="ok" id="btnApplyBgOnly" onclick="applyBackgroundOnly()" data-i18n="btnApplyGrad">🎨 Aplicar degradado en la TV</button>
+          <button class="sec" id="btnClearBg" onclick="clearWallpaper()" style="display:none;" data-i18n="btnUseGrad">↩️ Volver a degradado</button>
         </div>
 
         <label style="margin-top:14px;" data-i18n="gradPickerLbl">O elige uno de los 14 degradados ligeros (0 MB de imagen)</label>
         <div class="grad-grid" id="gradGrid"></div>
+
+        <label style="margin-top:10px;" data-i18n="flagPickerLbl">🚩 O elige un fondo degradado de bandera (se sube optimizado en 16:9)</label>
+        <div class="flag-grid" id="flagGrid"></div>
       </div>
 
       <div class="card">
@@ -565,6 +603,8 @@
         <span data-i18n="ramMonTitle">🧠 Monitor de Memoria RAM en Vivo (Ganancia por limpieza)</span>
         <span class="row">
           <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="refreshRam(true)" data-i18n="btnMeasureRam">🔄 Medir RAM ahora</button>
+          <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="loadTopRam()" data-i18n="btnTopRam">📊 Top 10 RAM</button>
+          <button class="ok" style="padding:5px 10px; font-size:0.78rem;" onclick="cleanBackgroundRam()" data-i18n="btnCleanRam">🧹 Limpiar 2.º plano</button>
           <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="resetRamBaseline()" data-i18n="btnResetRef">📍 Fijar referencia (0 MB)</button>
         </span>
       </h3>
@@ -590,6 +630,23 @@
       <div style="font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <span id="ramDetailText" data-i18n="ramConnectFirst">Conecta tu TV para medir la memoria disponible.</span>
         <span data-i18n="ramForceStopNote">Al desactivar un paquete se detiene su proceso (force-stop) para ver la ganancia al instante.</span>
+      </div>
+      <div id="topRamContainer" style="display:none; margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span data-i18n="turboTitle">⚡ Modo Turbo de Interfaz (Velocidad de Animaciones)</span>
+        <span class="badge" id="turboBadge">--</span>
+      </h3>
+      <p style="font-size:0.83rem; color:var(--muted); margin-top:0;" data-i18n="turboDesc">
+        Reduce la duración de las animaciones de menús y transiciones en Android TV. 100 % seguro, reversible y compatible con todas las marcas.
+      </p>
+      <div class="row">
+        <button class="sec" id="btnTurbo1" onclick="setTurboScale('1.0')" data-i18n="btnTurbo1">Normal (1x)</button>
+        <button class="ok" id="btnTurbo05" onclick="setTurboScale('0.5')" data-i18n="btnTurbo05">⚡ Rápido (0.5x · Recomendado)</button>
+        <button class="warn" id="btnTurbo0" onclick="setTurboScale('0')" data-i18n="btnTurbo0">🚀 Instantáneo (0x)</button>
+        <button class="sec" style="margin-left:auto;" onclick="loadTurboStatus()" data-i18n="btnTurboCheck">🔄 Leer estado</button>
       </div>
     </div>
 
@@ -667,7 +724,7 @@
     <div class="card">
       <h3 data-i18n="launchersTitle">Gestión segura de Launchers</h3>
       <div class="alert ok" data-i18n-html="launchersRuleHtml">
-        <strong>Regla blindada v3.3.3 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.
+        <strong>Regla blindada v3.4.2 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.
       </div>
       <div class="row" style="margin-bottom:14px;">
         <button class="sec" onclick="loadLaunchers()" data-i18n="btnRefreshLaunchers">🔄 Actualizar estado</button>
@@ -698,7 +755,7 @@
       <button class="sec" id="btnToggleTerm" style="padding:2px 8px; font-size:0.74rem;" onclick="toggleTerminalSize()">⇕</button>
     </div>
   </div>
-  <pre class="term-out" id="termOut">TV Optimizer Studio v3.3.3 listo.</pre>
+  <pre class="term-out" id="termOut">TV Optimizer Studio v3.4.2 listo.</pre>
   <div class="term-in">
     <span>adb &gt;</span>
     <input id="termInput" type="text" data-i18n-ph="termPh" placeholder="Escribe un comando ADB (↑/↓ historial) y pulsa Enter..." onkeydown="handleTermKey(event)" />
@@ -706,14 +763,14 @@
 </div>
 
 <script>
-const FRONTEND_VERSION = "3.3.3";
+const FRONTEND_VERSION = "3.4.2";
 
 // ---------------- BILINGUAL I18N (ES / EN) ----------------
 let currentLang = localStorage.getItem("tvopt_lang") || "es";
 
 const I18N = {
   es: {
-    verBadge: "v3.3.3 Blindado",
+    verBadge: "v3.4.2 Blindado",
     disconnected: "Desconectado",
     connected: "Conectado",
     authPending: "Autorización pendiente",
@@ -766,9 +823,26 @@ const I18N = {
     mOutLbl: "Salida:",
     mFileLbl: "Archivo:",
     mGpuLbl: "RAM GPU:",
-    btnUploadBg: "⬆️ Subir fondo recortado a la TV",
-    btnUseGrad: "Usar degradado",
+    btnApplyGrad: "🎨 Aplicar degradado en la TV",
+    btnApplyFlag: "🚩 Subir y aplicar bandera en la TV",
+    btnApplyPhoto: "🖼️ Subir y aplicar foto en la TV",
+    btnUseGrad: "↩️ Volver a degradado",
+    toastBgApplied: "✅ Fondo aplicado en la TV (sin tocar apps ni reloj).",
     gradPickerLbl: "O elige uno de los 14 degradados ligeros (0 MB de imagen)",
+    flagPickerLbl: "🚩 O elige un fondo degradado de bandera (se sube optimizado en 16:9)",
+    quickAddTitle: "➕ Añadir app directamente a la pantalla de inicio",
+    btnTopRam: "📊 Top 10 RAM",
+    btnCleanRam: "🧹 Limpiar 2.º plano",
+    turboTitle: "⚡ Modo Turbo de Interfaz (Velocidad de Animaciones)",
+    turboDesc: "Reduce la duración de las animaciones de menús y transiciones en Android TV. 100 % seguro, reversible y compatible con todas las marcas.",
+    btnTurbo1: "Normal (1x)",
+    btnTurbo05: "⚡ Rápido (0.5x · Recomendado)",
+    btnTurbo0: "🚀 Instantáneo (0x)",
+    btnTurboCheck: "🔄 Leer estado",
+    btnForceAndroidTvHome: "🔓 Ceder Inicio a TV Optimizer (Desactivar tvlauncher reversible)",
+    toastTurboSet: "⚡ Velocidad de animaciones aplicada:",
+    toastRamCleaned: "🧹 Segundo plano y cachés limpiados.",
+    toastFlagReady: "🚩 Bandera seleccionada. Pulsa Subir y aplicar bandera en la TV.",
     optSettingsTitle: "Reloj, Bienvenida y Apps de tu TV",
     welcomeLbl: "💬 Mensaje de bienvenida / Subtítulo (espacios y acentos protegidos)",
     welcomePh: "Ej: Bienvenidos · Salón",
@@ -835,7 +909,7 @@ const I18N = {
     fSafe: "Solo desactivables (sin blindados)",
     explorerPrompt: "Pulsa Cargar lista completa para explorar paquetes adicionales y medir cuánta RAM libera cada uno.",
     launchersTitle: "Gestión segura de Launchers",
-    launchersRuleHtml: '<strong>Regla blindada v3.3.3 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.',
+    launchersRuleHtml: '<strong>Regla blindada v3.4.2 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.',
     btnRefreshLaunchers: "🔄 Actualizar estado",
     btnRestoreStock: "↩️ Restaurar Launcher original de Google",
     btnSetHome: "Poner como Inicio",
@@ -849,8 +923,13 @@ const I18N = {
     termBtnClear: "Limpiar",
     termPh: "Escribe un comando ADB (↑/↓ historial) y pulsa Enter...",
     copiedBtn: "✅ Copiado",
-    disableBtn: "Desactivar",
-    enableBtn: "Reactivar",
+    disableBtn: "Desactivar app",
+    enableBtn: "Reactivar app",
+    stateOnTv: "● ACTIVO en TV",
+    stateOffTv: "○ DESACTIVADO",
+    ramNowLbl: "en RAM ahora",
+    ramEstLbl: "estimado",
+    ramStoppedLbl: "0 MB · detenido",
     lockedBadge: "🔒 Blindado",
     reEnableCritBtn: "🔓 Reactivar (Crítico)",
     disabledTag: "Desactivado",
@@ -872,7 +951,7 @@ const I18N = {
     toastXiaomiFixed: "✅ Paquetes de CH LIST y Power reactivados. Prueba el botón CH LIST ahora.",
   },
   en: {
-    verBadge: "v3.3.3 Hardened",
+    verBadge: "v3.4.2 Hardened",
     disconnected: "Disconnected",
     connected: "Connected",
     authPending: "Authorization pending",
@@ -925,9 +1004,26 @@ const I18N = {
     mOutLbl: "Output:",
     mFileLbl: "File:",
     mGpuLbl: "GPU RAM:",
-    btnUploadBg: "⬆️ Upload cropped wallpaper to TV",
-    btnUseGrad: "Use gradient",
+    btnApplyGrad: "🎨 Apply gradient on TV",
+    btnApplyFlag: "🚩 Upload & apply flag on TV",
+    btnApplyPhoto: "🖼️ Upload & apply photo on TV",
+    btnUseGrad: "↩️ Back to gradient",
+    toastBgApplied: "✅ Background applied on TV (apps & clock untouched).",
     gradPickerLbl: "Or choose one of the 14 lightweight gradients (0 MB image RAM)",
+    flagPickerLbl: "🚩 Or pick a country flag gradient (uploaded optimized in 16:9)",
+    quickAddTitle: "➕ Add app directly to Home screen",
+    btnTopRam: "📊 Top 10 RAM",
+    btnCleanRam: "🧹 Clean Background",
+    turboTitle: "⚡ UI Turbo Mode (Animation Speed)",
+    turboDesc: "Speeds up Android TV menu transitions and animations. 100% safe, reversible, and works on all brands.",
+    btnTurbo1: "Normal (1x)",
+    btnTurbo05: "⚡ Fast (0.5x · Recommended)",
+    btnTurbo0: "🚀 Instant (0x)",
+    btnTurboCheck: "🔄 Check status",
+    btnForceAndroidTvHome: "🔓 Hand over Home to TV Optimizer (Reversible tvlauncher disable)",
+    toastTurboSet: "⚡ Animation scale applied:",
+    toastRamCleaned: "🧹 Background processes & caches trimmed.",
+    toastFlagReady: "🚩 Flag selected. Click Upload & apply flag on TV.",
     optSettingsTitle: "Clock, Welcome Message & TV Apps",
     welcomeLbl: "💬 Welcome message / Subtitle (spaces & accents supported)",
     welcomePh: "e.g. Welcome · Living Room",
@@ -994,7 +1090,7 @@ const I18N = {
     fSafe: "Disableable only (hide locked)",
     explorerPrompt: "Click Load full list to explore extra packages and measure how much RAM each one frees.",
     launchersTitle: "Safe Launcher Management",
-    launchersRuleHtml: '<strong>Hardened v3.3.3 Rule (Xiaomi &amp; Google TV):</strong> Optimizer is set with <code>set-home-activity</code> <strong>without uninstalling or disabling</strong> <code>com.google.android.tvlauncher</code> or <code>launcherx</code>. This prevents Xiaomi standby Power lockups and Google TV bootloops.',
+    launchersRuleHtml: '<strong>Hardened v3.4.2 Rule (Xiaomi &amp; Google TV):</strong> Optimizer is set with <code>set-home-activity</code> <strong>without uninstalling or disabling</strong> <code>com.google.android.tvlauncher</code> or <code>launcherx</code>. This prevents Xiaomi standby Power lockups and Google TV bootloops.',
     btnRefreshLaunchers: "🔄 Refresh status",
     btnRestoreStock: "↩️ Restore Original Google Launcher",
     btnIsHome: "✅ Current Home",
@@ -1008,8 +1104,13 @@ const I18N = {
     termBtnClear: "Clear",
     termPh: "Type an ADB command (↑/↓ history) and press Enter...",
     copiedBtn: "✅ Copied",
-    disableBtn: "Disable",
-    enableBtn: "Re-enable",
+    disableBtn: "Disable app",
+    enableBtn: "Re-enable app",
+    stateOnTv: "● ACTIVE on TV",
+    stateOffTv: "○ DISABLED",
+    ramNowLbl: "in RAM now",
+    ramEstLbl: "est.",
+    ramStoppedLbl: "0 MB · stopped",
     lockedBadge: "🔒 Hard-Locked",
     reEnableCritBtn: "🔓 Re-enable (Critical)",
     disabledTag: "Disabled",
@@ -1034,7 +1135,7 @@ const I18N = {
 
 const HELP_HTML = {
   es: `
-    <h3>📖 Guía rápida de uso — TV Optimizer Studio v3.3.3</h3>
+    <h3>📖 Guía rápida de uso — TV Optimizer Studio v3.4.2</h3>
     <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
       Acelera tu televisor Android TV / Google TV, limpia bloatware de forma <strong>100 % reversible</strong> y personaliza el launcher ligero <strong>TV Optimizer</strong> de manera visual e intuitiva desde tu PC.
     </p>
@@ -1088,7 +1189,7 @@ const HELP_HTML = {
     </div>
   `,
   en: `
-    <h3>📖 Quick Start Guide — TV Optimizer Studio v3.3.3</h3>
+    <h3>📖 Quick Start Guide — TV Optimizer Studio v3.4.2</h3>
     <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
       Speed up your Android TV / Google TV, remove bloatware with <strong>100% reversible</strong> actions, and customize the lightweight <strong>TV Optimizer</strong> launcher visually from your PC.
     </p>
@@ -1194,6 +1295,22 @@ const GRADIENTS = [
   { name: "Meadow",   top: "#2E6E4C", mid: "#1C4A40", bot: "#0A201E", g1: "rgba(168,224,112,0.56)", g2: "rgba(48,168,168,0.38)" },
   { name: "Gold",     top: "#B07624", mid: "#86401E", bot: "#2A1410", g1: "rgba(255,208,96,0.56)",  g2: "rgba(255,80,64,0.44)" }
 ];
+const FLAG_GRADIENTS = [
+  { id: "es", code: "🇪🇸 ES", name: "España",    dir: "v", stops: [["0%","#7f1118"],["24%","#a81822"],["26%","#d4a017"],["74%","#c89614"],["76%","#a81822"],["100%","#7f1118"]] },
+  { id: "us", code: "🇺🇸 US", name: "USA",       dir: "d", stops: [["0%","#12244d"],["35%","#1b3668"],["60%","#8c1d2c"],["85%","#b02636"],["100%","#161b26"]] },
+  { id: "mx", code: "🇲🇽 MX", name: "México",    dir: "h", stops: [["0%","#0a5233"],["32%","#0f6b43"],["48%","#cbd5e1"],["52%","#cbd5e1"],["68%","#9e1b24"],["100%","#73121a"]] },
+  { id: "ar", code: "🇦🇷 AR", name: "Argentina", dir: "v", stops: [["0%","#2b7bb9"],["32%","#4ea1d3"],["46%","#d8e2ec"],["54%","#d8e2ec"],["68%","#4ea1d3"],["100%","#2b7bb9"]] },
+  { id: "co", code: "🇨🇴 CO", name: "Colombia",  dir: "v", stops: [["0%","#b88a14"],["48%","#c99a18"],["52%","#123370"],["74%","#123370"],["76%","#991b26"],["100%","#75131c"]] },
+  { id: "br", code: "🇧🇷 BR", name: "Brasil",    dir: "d", stops: [["0%","#0c5c30"],["40%","#137a42"],["55%","#c9a218"],["78%","#123678"],["100%","#0b224d"]] },
+  { id: "gb", code: "🇬🇧 UK", name: "UK",        dir: "d", stops: [["0%","#102554"],["38%","#1b3878"],["52%","#a31c28"],["70%","#1b3878"],["100%","#0c1a3d"]] },
+  { id: "de", code: "🇩🇪 DE", name: "Alemania",  dir: "v", stops: [["0%","#0f1115"],["32%","#181b21"],["35%","#9e1b1b"],["66%","#b82323"],["69%","#c99716"],["100%","#99720e"]] },
+  { id: "fr", code: "🇫🇷 FR", name: "Francia",   dir: "h", stops: [["0%","#122b66"],["32%","#1c3f94"],["48%","#cbd5e1"],["52%","#cbd5e1"],["68%","#a8202c"],["100%","#7a141e"]] },
+  { id: "it", code: "🇮🇹 IT", name: "Italia",    dir: "h", stops: [["0%","#0f6138"],["32%","#157a47"],["48%","#cbd5e1"],["52%","#cbd5e1"],["68%","#a8202c"],["100%","#7a141e"]] },
+  { id: "in", code: "🇮🇳 IN", name: "India",     dir: "v", stops: [["0%","#bf6315"],["32%","#d4721c"],["46%","#cbd5e1"],["54%","#cbd5e1"],["68%","#136b3a"],["100%","#0c4a27"]] },
+  { id: "jp", code: "🇯🇵 JP", name: "Japón",     dir: "r", stops: [["0%","#b81d2c"],["28%","#961622"],["36%","#2a303c"],["100%","#141821"]] }
+];
+let selectedFlag = null;
+
 const SAMPLE_APPS = [
   { pkg: "com.google.android.youtube.tv", name: "YouTube" },
   { pkg: "com.netflix.ninja", name: "Netflix" },
@@ -1246,7 +1363,7 @@ function showTab(id, btn) {
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   btn.classList.add("active");
-  if (id === "tab-debloat" && deviceInfo) loadDebloatStatus();
+  if (id === "tab-debloat" && deviceInfo) { loadDebloatStatus(); loadTurboStatus(); }
   if (id === "tab-launchers" && deviceInfo) loadLaunchers();
   if (id === "tab-opt" && deviceInfo && !hasRealApps) loadTvApps();
 }
@@ -1268,15 +1385,39 @@ async function init() {
     d.style.background = `radial-gradient(circle at 15% 15%, ${g.g1}, transparent 65%), radial-gradient(circle at 90% 90%, ${g.g2}, transparent 65%), linear-gradient(180deg, ${g.top}, ${g.mid}, ${g.bot})`;
     d.onclick = () => {
       selectedGradient = idx;
+      selectedFlag = null;
       bgImg = null;
       uploadedWallpaperPath = "";
-      document.getElementById("btnUploadBg").disabled = true;
-      document.querySelectorAll(".grad-swatch").forEach(x => x.classList.remove("selected"));
+      document.querySelectorAll(".grad-swatch, .flag-swatch").forEach(x => x.classList.remove("selected"));
       d.classList.add("selected");
       updateCropPreview();
       updateTvOverlay();
     };
     gg.appendChild(d);
+  });
+
+  const fg = document.getElementById("flagGrid");
+  FLAG_GRADIENTS.forEach(fl => {
+    const b = document.createElement("div");
+    b.className = "flag-swatch";
+    b.title = fl.name;
+    b.textContent = fl.code;
+    const stopStr = fl.stops.map(s => `${s[1]} ${s[0]}`).join(", ");
+    if (fl.dir === "r") b.style.background = `radial-gradient(circle at 50% 50%, ${stopStr})`;
+    else if (fl.dir === "h") b.style.background = `linear-gradient(90deg, ${stopStr})`;
+    else if (fl.dir === "d") b.style.background = `linear-gradient(135deg, ${stopStr})`;
+    else b.style.background = `linear-gradient(180deg, ${stopStr})`;
+    b.onclick = () => {
+      selectedFlag = fl;
+      bgImg = null;
+      uploadedWallpaperPath = "";
+      document.querySelectorAll(".grad-swatch, .flag-swatch").forEach(x => x.classList.remove("selected"));
+      b.classList.add("selected");
+      updateCropPreview();
+      updateTvOverlay();
+      showToast(t("toastFlagReady"), "ok", 3200);
+    };
+    fg.appendChild(b);
   });
 
   const savedIp = localStorage.getItem("tvopt_last_ip");
@@ -1548,7 +1689,17 @@ function setupClockDragAndDrop() {
     });
   });
 
+  stage.addEventListener("dragover", e => {
+    if (window._draggingNewApp) e.preventDefault();
+  });
   stage.addEventListener("drop", e => {
+    if (window._draggingNewApp) {
+      e.preventDefault();
+      const { pkg, name } = window._draggingNewApp;
+      window._draggingNewApp = null;
+      quickAddApp(pkg, name);
+      return;
+    }
     if (!clockEl.classList.contains("dragging")) return;
     e.preventDefault();
     const rect = stage.getBoundingClientRect();
@@ -1576,9 +1727,10 @@ function loadBgImage(input) {
     const img = new Image();
     img.onload = () => {
       bgImg = img;
+      selectedFlag = null;
+      document.querySelectorAll(".flag-swatch").forEach(x => x.classList.remove("selected"));
       bgOffsetX = 0; bgOffsetY = 0;
       document.getElementById("bgZoom").value = "1";
-      document.getElementById("btnUploadBg").disabled = false;
       updateCropPreview();
       updateTvOverlay();
     };
@@ -1589,8 +1741,9 @@ function loadBgImage(input) {
 
 function clearWallpaper() {
   bgImg = null;
+  selectedFlag = null;
+  document.querySelectorAll(".flag-swatch").forEach(x => x.classList.remove("selected"));
   uploadedWallpaperPath = "";
-  document.getElementById("btnUploadBg").disabled = true;
   updateCropPreview();
   updateTvOverlay();
 }
@@ -1626,6 +1779,34 @@ function drawCropCanvas() {
   canvas.width = dims.w;
   canvas.height = dims.h;
   const ctx = canvas.getContext("2d");
+
+  if (!bgImg && selectedFlag) {
+    let grad;
+    if (selectedFlag.dir === "r") {
+      grad = ctx.createRadialGradient(dims.w * 0.5, dims.h * 0.5, 0, dims.w * 0.5, dims.h * 0.5, dims.w * 0.45);
+    } else if (selectedFlag.dir === "h") {
+      grad = ctx.createLinearGradient(0, 0, dims.w, 0);
+    } else if (selectedFlag.dir === "d") {
+      grad = ctx.createLinearGradient(0, 0, dims.w, dims.h);
+    } else {
+      grad = ctx.createLinearGradient(0, 0, 0, dims.h);
+    }
+    selectedFlag.stops.forEach(s => grad.addColorStop(parseFloat(s[0]) / 100, s[1]));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, dims.w, dims.h);
+    // Subtle dark vignette for crisp TV text readability
+    const vig = ctx.createRadialGradient(dims.w * 0.5, dims.h * 0.5, dims.w * 0.15, dims.w * 0.5, dims.h * 0.5, dims.w * 0.72);
+    vig.addColorStop(0, "rgba(0,0,0,0.08)");
+    vig.addColorStop(1, "rgba(0,0,0,0.52)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, dims.w, dims.h);
+    const dimPct = parseInt(document.getElementById("optDim").value || "0", 10);
+    if (dimPct > 0 && !window._exportingCleanBg) {
+      ctx.fillStyle = `rgba(0,0,0,${(dimPct / 100).toFixed(2)})`;
+      ctx.fillRect(0, 0, dims.w, dims.h);
+    }
+    return;
+  }
 
   if (!bgImg) {
     const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
@@ -1682,7 +1863,7 @@ function updateCropPreview() {
   const qual = parseInt(document.getElementById("bgQual").value, 10) / 100;
   document.getElementById("mRes").textContent = `${lastOutW}×${lastOutH}`;
   document.getElementById("mGpu").textContent = `${((lastOutW * lastOutH * 2) / (1024 * 1024)).toFixed(2)} MB (RGB_565)`;
-  if (bgImg) {
+  if (bgImg || selectedFlag) {
     window._exportingCleanBg = true;
     drawCropCanvas();
     lastDataUrl = canvas.toDataURL("image/jpeg", qual);
@@ -1696,23 +1877,42 @@ function updateCropPreview() {
   }
 }
 
-async function uploadWallpaper() {
-  if (!bgImg || !lastDataUrl) return;
-  const btn = document.getElementById("btnUploadBg");
+async function applyBackgroundOnly() {
+  const btn = document.getElementById("btnApplyBgOnly");
   btn.disabled = true;
-  logTerm(`[WALLPAPER] Uploading ${lastOutW}x${lastOutH}...`);
   try {
-    const res = await api("/api/wallpaper/upload", {
-      method: "POST",
-      body: JSON.stringify({ image_base64: lastDataUrl, width: lastOutW, height: lastOutH })
-    });
-    logTerm(res.output || res.error);
-    if (res.ok) {
-      uploadedWallpaperPath = res.remote_path;
-      showToast(`⬆️ Wallpaper uploaded (${res.size_kb} KB · ${res.gpu_mb} MB GPU). Click Apply now.`, "ok", 5000);
+    let wpPath = "";
+    if (bgImg || selectedFlag) {
+      updateCropPreview();
+      if (!lastDataUrl) return showToast("Error generando imagen 16:9.", "err");
+      logTerm(`[WALLPAPER] Subiendo ${selectedFlag ? "bandera " + selectedFlag.name : "foto"} (${lastOutW}x${lastOutH})...`);
+      const up = await api("/api/wallpaper/upload", {
+        method: "POST",
+        body: JSON.stringify({ image_base64: lastDataUrl, width: lastOutW, height: lastOutH })
+      });
+      logTerm(up.output || up.error || "");
+      if (!up.ok) {
+        showToast(up.error || "Error subiendo fondo.", "err", 5000);
+        return;
+      }
+      wpPath = up.remote_path;
+      uploadedWallpaperPath = wpPath;
     } else {
-      showToast(res.error, "err");
+      uploadedWallpaperPath = "";
     }
+
+    const payload = {
+      gradient: selectedGradient,
+      dim: parseInt(document.getElementById("optDim").value || "35", 10),
+      wallpaper_path: wpPath
+    };
+    const res = await api("/api/optimizer/apply_background", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    logTerm(`$ ${res.cmd || "am start"}\n${res.output || res.error || ""}`);
+    if (res.ok) showToast(t("toastBgApplied"), "ok", 4000);
+    else showToast(res.error || "Error aplicando fondo.", "err");
   } finally {
     btn.disabled = false;
   }
@@ -1786,6 +1986,45 @@ function renderPreviewApps() {
   });
 }
 
+function onAppChipDragStart(ev, pkg, name) {
+  window._draggingNewApp = { pkg, name };
+  ev.dataTransfer.setData("text/plain", "newapp:" + pkg);
+  ev.dataTransfer.effectAllowed = "copy";
+}
+
+function toggleQuickAddApps(ev) {
+  if (ev) ev.stopPropagation();
+  const box = document.getElementById("quickAddAppsBox");
+  const isOpen = box.classList.toggle("open");
+  if (!isOpen) return;
+  const listEl = document.getElementById("quickAddAppsList");
+  const allApps = window._allTvAppsCache || SAMPLE_APPS;
+  const currentSet = new Set(selectedAppsOrder.map(x => x.pkg));
+  const avail = allApps.filter(a => !currentSet.has(a.pkg));
+  if (!avail.length) {
+    listEl.innerHTML = `<span style="font-size:0.8rem; color:var(--muted);">✅ Todas las apps detectadas ya están añadidas.</span>`;
+    return;
+  }
+  listEl.innerHTML = avail.map(a => `
+    <button type="button" class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAddApp('${a.pkg}', '${a.name.replace(/'/g, "\\'")}')">+ ${a.name.replace(/</g, "&lt;")}</button>
+  `).join("");
+}
+
+function quickAddApp(pkg, name) {
+  if (!selectedAppsOrder.some(x => x.pkg === pkg)) {
+    selectedAppsOrder.push({ pkg, name });
+    const cb = document.querySelector(`.tv-app-cb[value="${CSS.escape(pkg)}"]`);
+    if (cb) cb.checked = true;
+    renderPreviewApps();
+    showToast(`➕ ${name}`, "ok", 1800);
+    const box = document.getElementById("quickAddAppsBox");
+    if (box.classList.contains("open")) {
+      box.classList.remove("open");
+      toggleQuickAddApps();
+    }
+  }
+}
+
 function removeAppFromPreview(idx, ev) {
   ev.stopPropagation();
   const removed = selectedAppsOrder.splice(idx, 1)[0];
@@ -1844,11 +2083,21 @@ function updateTvOverlay() {
   ).join("");
 
   const labelEl = document.getElementById("activeGradLabel");
+  const applyBgBtn = document.getElementById("btnApplyBgOnly");
+  const clearBgBtn = document.getElementById("btnClearBg");
   if (bgImg) {
     labelEl.textContent = `${t("bgCustomLbl")} (${lastOutW}×${lastOutH})`;
+    if (applyBgBtn) applyBgBtn.textContent = t("btnApplyPhoto");
+    if (clearBgBtn) clearBgBtn.style.display = "inline-block";
+  } else if (selectedFlag) {
+    labelEl.textContent = `🚩 ${selectedFlag.name} (${lastOutW}×${lastOutH})`;
+    if (applyBgBtn) applyBgBtn.textContent = t("btnApplyFlag");
+    if (clearBgBtn) clearBgBtn.style.display = "inline-block";
   } else {
     const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
     labelEl.textContent = `${t("bgGradLbl")}: ${g.name} (#${selectedGradient + 1})`;
+    if (applyBgBtn) applyBgBtn.textContent = t("btnApplyGrad");
+    if (clearBgBtn) clearBgBtn.style.display = "none";
   }
 
   renderPreviewApps();
@@ -1871,8 +2120,9 @@ async function loadTvApps() {
   }
   const checkedSet = new Set(selectedAppsOrder.map(x => x.pkg));
 
+  window._allTvAppsCache = res.apps || [];
   grid.innerHTML = res.apps.map(a => `
-    <label class="app-chip">
+    <label class="app-chip" draggable="true" ondragstart="onAppChipDragStart(event, '${a.pkg}', '${a.name.replace(/'/g, "\\'")}')">
       <input type="checkbox" class="tv-app-cb" value="${a.pkg}" data-name="${a.name.replace(/"/g, "&quot;")}" ${checkedSet.has(a.pkg) ? "checked" : ""} onchange="onAppCheckboxChange(this)" />
       <span><strong>${a.name}</strong><br/><small style="color:var(--muted); font-size:0.7rem;">${a.pkg}</small></span>
     </label>
@@ -1963,10 +2213,22 @@ function renderDebloatList() {
     el.innerHTML = `<div class="alert">--</div>`;
     return;
   }
-  el.innerHTML = items.map(it => `
-    <div class="pkg-item">
+  el.innerHTML = items.map(it => {
+    const stateBadge = it.disabled
+      ? `<span class="badge warn">${t("stateOffTv")}</span>`
+      : `<span class="badge ok">${t("stateOnTv")}</span>`;
+    let ramTag = "";
+    if (it.disabled) {
+      ramTag = `(${t("ramStoppedLbl")} · ${t("ramEstLbl")} ${it.est_mb || "~5-15 MB"})`;
+    } else if (typeof it.live_ram_mb === "number" && it.live_ram_mb > 0) {
+      ramTag = `(${t("ramNowLbl")}: ${it.live_ram_mb} MB)`;
+    } else {
+      ramTag = `(${t("ramEstLbl")}: ${it.est_mb || "~5-15 MB"})`;
+    }
+    return `
+    <div class="pkg-item${it.disabled ? " disabled-item" : ""}">
       <div class="pkg-meta">
-        <div class="pkg-name">${it.name}</div>
+        <div class="pkg-name">${it.name} ${stateBadge} <span style="font-size:0.76rem; color:#93c5fd; font-weight:500;">${ramTag}</span></div>
         <div class="pkg-id">${it.pkg}</div>
       </div>
       ${it.locked
@@ -1975,8 +2237,8 @@ function renderDebloatList() {
             : `<span class="badge err" title="${it.lock_reason}">${t("lockedBadge")}</span>`)
         : `<button class="${it.disabled ? "ok" : "sec"}" onclick="togglePkg('${it.pkg}','${it.disabled ? "enable" : "disable"}')">${it.disabled ? t("enableBtn") : t("disableBtn")}</button>`
       }
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
 }
 
 async function togglePkg(pkg, action) {
@@ -2118,10 +2380,25 @@ async function setLauncher(activity) {
   } else {
     showToast(t("toastHomeNotSwitched"), "warn", 6000);
     const statusBox = document.getElementById("launcherStatusBox");
+    const canDisableTvLauncher = res.active_home && res.active_home.startsWith("com.google.android.tvlauncher/");
     statusBox.innerHTML += `<div class="alert warn" style="margin-top:8px; margin-bottom:0;">
-      ⚠ <strong>Android mantuvo <code>${res.active_home}</code> como Inicio</strong> a pesar de enviar <code>cmd role</code> y <code>set-home-activity</code>. Pulsa <strong>📸 Capturar y Copiar Snapshot</strong> en la pestaña 1 para ver exactamente cómo está gestionando tu TV el rol HOME.
+      ⚠ <strong>Android mantuvo <code>${res.active_home}</code> como Inicio</strong> (común en Android TV 10/11 como Xiaomi).
+      ${canDisableTvLauncher
+        ? `<div style="margin-top:8px;"><button class="ok" onclick="forceHomeAndroidTv('${activity}')">${t("btnForceAndroidTvHome")}</button></div>`
+        : ` Pulsa <strong>📸 Capturar y Copiar Snapshot</strong> en la pestaña 1 para revisarlo.`
+      }
     </div>`;
   }
+}
+
+async function forceHomeAndroidTv(activity) {
+  logTerm(`[LAUNCHER] Aplicando cesión reversible de Android TV Home -> ${activity}...`);
+  const res = await api("/api/launchers/force_home_android_tv", { method: "POST", body: JSON.stringify({ activity }) });
+  logTerm(`[LAUNCHER REVERSIBLE]
+${res.output || res.error}`);
+  if (!res.ok) return showToast(res.error || "Error", "err", 5500);
+  renderLaunchersData(res);
+  showToast(res.switched ? `${t("toastHomeSwitched")} ${res.active_home}` : t("toastHomeNotSwitched"), res.switched ? "ok" : "warn", 4500);
 }
 
 async function restoreStockLauncher() {
@@ -2204,6 +2481,68 @@ async function resetRamBaseline() {
   if (!res.ok) return showToast(res.error, "err");
   renderRamUI(res.ram, 0);
   logTerm(`[RAM] Baseline reset to ${res.ram.baseline_avail_mb} MB.`);
+}
+
+async function loadTopRam() {
+  const box = document.getElementById("topRamContainer");
+  box.style.display = "block";
+  box.innerHTML = `<div class="alert" style="margin:0;">⏳ Analizando procesos en memoria (dumpsys meminfo)...</div>`;
+  const res = await api("/api/ram/top");
+  if (!res.ok) {
+    box.innerHTML = `<div class="alert err" style="margin:0;">${res.error || "Error"}</div>`;
+    return;
+  }
+  if (res.ram) renderRamUI(res.ram, null);
+  const procs = res.processes || [];
+  if (!procs.length) {
+    box.innerHTML = `<div class="alert" style="margin:0;">No se pudieron leer procesos.</div>`;
+    return;
+  }
+  const maxMb = Math.max(...procs.map(p => p.mb), 1);
+  box.innerHTML = `<div style="display:flex; flex-direction:column; gap:5px;">` + procs.map((p, i) => `
+    <div class="top-ram-row">
+      <strong style="width:22px; color:var(--muted);">#${i + 1}</strong>
+      <div style="flex:1; min-width:0;">
+        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name ? `<strong>${p.name}</strong> · ` : ""}<code>${p.proc}</code></div>
+        <div class="top-ram-bar" style="width:${Math.max(4, Math.round((p.mb / maxMb) * 100))}%;"></div>
+      </div>
+      <strong style="width:68px; text-align:right;">${p.mb} MB</strong>
+    </div>
+  `).join("") + `</div>`;
+  logTerm(`[TOP 10 RAM] #1 ${procs[0].proc} (${procs[0].mb} MB)`);
+}
+
+async function cleanBackgroundRam() {
+  logTerm("[RAM] Limpiando procesos en 2.º plano y recortando cachés (am kill-all + trim-caches)...");
+  const res = await api("/api/ram/clean", { method: "POST", body: "{}" });
+  logTerm(res.output || res.error || "");
+  if (!res.ok) return showToast(res.error || "Error", "err");
+  if (res.ram) renderRamUI(res.ram, res.step_delta_mb);
+  const sign = res.step_delta_mb > 0 ? "+" : "";
+  showToast(`${t("toastRamCleaned")} (${sign}${res.step_delta_mb} MB)`, "ok", 4000);
+}
+
+function updateTurboUI(scales) {
+  if (!scales) return;
+  const val = String(scales.window_animation_scale || "1.0");
+  document.getElementById("turboBadge").textContent = `${val}x`;
+  document.getElementById("btnTurbo1").className = (val === "1" || val === "1.0") ? "ok" : "sec";
+  document.getElementById("btnTurbo05").className = (val === "0.5") ? "ok" : "sec";
+  document.getElementById("btnTurbo0").className = (val === "0" || val === "0.0") ? "ok" : "sec";
+}
+
+async function loadTurboStatus() {
+  const res = await api("/api/turbo/status");
+  if (res.ok && res.scales) updateTurboUI(res.scales);
+}
+
+async function setTurboScale(scale) {
+  const res = await api("/api/turbo/set", { method: "POST", body: JSON.stringify({ scale }) });
+  logTerm(`[TURBO ${scale}x]
+${res.output || res.error}`);
+  if (!res.ok) return showToast(res.error || "Error", "err");
+  updateTurboUI(res.scales);
+  showToast(`${t("toastTurboSet")} ${scale}x`, "ok", 3000);
 }
 
 async function loadAllPackages() {

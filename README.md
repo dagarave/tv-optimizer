@@ -1,4 +1,4 @@
-# 📺 TV Optimizer & TV Optimizer Studio (v3.3.3)
+# 📺 TV Optimizer & TV Optimizer Studio (v3.4.2)
 
 [🇪🇸 Español](#-español) · [🇬🇧 English](#-english)
 
@@ -8,7 +8,7 @@ Suite open-source ligera y segura para **Android TV / Google TV**: incluye el la
 
 ## 🇪🇸 Español
 
-### Estado actual: **v3.3.3 Blindado**
+### Estado actual: **v3.4.2 Blindado**
 * **Interfaz bilingüe (ES / EN):** selector instantáneo de idioma en la barra superior de Studio, incluida la guía de ayuda completa (`5. ❓ Ayuda`).
 * **Personalización visual por arrastre (Drag & Drop):**
   * Arrastra el **reloj** sobre la vista previa 16:9 para fijarlo a la izquierda, centro o derecha (con formato 12 h / 24 h / oculto).
@@ -45,7 +45,7 @@ Suite open-source ligera y segura para **Android TV / Google TV**: incluye el la
 
 ## 🇬🇧 English
 
-### Current Release: **v3.3.3 Hardened**
+### Current Release: **v3.4.2 Hardened**
 * **Full Bilingual UI (EN / ES):** instant language toggle in the top header, including the complete built-in Help guide (`5. ❓ Help`).
 * **Visual Drag-and-Drop Customization:**
   * Drag the **clock** directly inside the 16:9 preview to snap Left, Center, or Right (24h / 12h / Auto / Hidden).

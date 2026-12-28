@@ -1,9 +1,9 @@
 @echo off
-title TV Optimizer Studio v3.3.3
+title TV Optimizer Studio v3.4.2
 cd /d "%~dp0"
 
 echo ==================================================
-echo   Iniciando TV Optimizer Studio v3.3.3 (Blindado)
+echo   Iniciando TV Optimizer Studio v3.4.2 (Blindado)
 echo ==================================================
 
 REM Comprobar si el puerto 8765 ya esta ocupado por una instancia anterior

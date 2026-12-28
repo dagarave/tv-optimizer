@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TV Optimizer Studio v3.3.3 - Local Web Backend (Pure Python 3 stdlib)
+TV Optimizer Studio v3.4.2 - Local Web Backend (Pure Python 3 stdlib)
 Features:
 - Hard-Lock protection for critical system, remote (CH LIST / Power / BT), and launcher packages
 - 100% reversible debloat (pm disable-user --user 0 / pm enable --user 0; NEVER pm uninstall on system apps)
@@ -25,7 +25,7 @@ import tempfile
 import threading
 import urllib.parse
 
-VERSION = "3.3.3"
+VERSION = "3.4.2"
 HOST = "127.0.0.1"
 PORT = 8765
 
@@ -139,48 +139,48 @@ ALL_HARD_LOCK.update(HARD_LOCK_BRANDS)
 # Curated SAFE debloat profiles (all verified NOT to touch Power/CH LIST/BT/TDT/Wi-Fi)
 DEBLOAT_PROFILES = {
     "universal": [
-        {"pkg": "com.google.android.tvrecommendations", "name": "Recomendaciones y anuncios de inicio", "risk": "safe"},
-        {"pkg": "com.google.android.leanbacklauncher.partnercustomizer", "name": "Personalizador de anuncios del fabricante", "risk": "safe"},
-        {"pkg": "com.google.android.videos", "name": "Google TV / Películas antiguas", "risk": "safe"},
-        {"pkg": "com.google.android.play.games", "name": "Google Play Juegos", "risk": "safe"},
-        {"pkg": "com.google.android.feedback", "name": "Informes de error de Google", "risk": "safe"},
-        {"pkg": "com.google.android.syncadapters.calendar", "name": "Sincronizador de Calendario", "risk": "safe"},
-        {"pkg": "com.android.printspooler", "name": "Cola de impresión", "risk": "safe"},
-        {"pkg": "com.google.android.marvin.talkback", "name": "TalkBack (solo si no usas lector de pantalla)", "risk": "safe"},
-        {"pkg": "com.google.android.partnersetup", "name": "Google Partner Setup (solo primer arranque)", "risk": "safe"},
-        {"pkg": "com.google.android.tts", "name": "Síntesis de voz Google TTS (si no usas voz)", "risk": "safe"},
-        {"pkg": "com.google.android.katniss", "name": "Asistente de Google / Voz (ahorra 30-60 MB RAM)", "risk": "safe"},
-        {"pkg": "com.google.android.youtube.tvmusic", "name": "YouTube Music (si no lo usas)", "risk": "safe"},
+        {"pkg": "com.google.android.tvrecommendations", "name": "Recomendaciones y anuncios de inicio", "risk": "safe", "est_mb": "~15-35 MB"},
+        {"pkg": "com.google.android.leanbacklauncher.partnercustomizer", "name": "Personalizador de anuncios del fabricante", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.google.android.videos", "name": "Google TV / Películas antiguas", "risk": "safe", "est_mb": "~10-25 MB"},
+        {"pkg": "com.google.android.play.games", "name": "Google Play Juegos", "risk": "safe", "est_mb": "~10-20 MB"},
+        {"pkg": "com.google.android.feedback", "name": "Informes de error de Google", "risk": "safe", "est_mb": "~2-8 MB"},
+        {"pkg": "com.google.android.syncadapters.calendar", "name": "Sincronizador de Calendario", "risk": "safe", "est_mb": "~2-6 MB"},
+        {"pkg": "com.android.printspooler", "name": "Cola de impresión", "risk": "safe", "est_mb": "~2-5 MB"},
+        {"pkg": "com.google.android.marvin.talkback", "name": "TalkBack (solo si no usas lector de pantalla)", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.google.android.partnersetup", "name": "Google Partner Setup (solo primer arranque)", "risk": "safe", "est_mb": "~2-8 MB"},
+        {"pkg": "com.google.android.tts", "name": "Síntesis de voz Google TTS (si no usas voz)", "risk": "safe", "est_mb": "~10-25 MB"},
+        {"pkg": "com.google.android.katniss", "name": "Asistente de Google / Voz", "risk": "safe", "est_mb": "~35-70 MB"},
+        {"pkg": "com.google.android.youtube.tvmusic", "name": "YouTube Music (si no lo usas)", "risk": "safe", "est_mb": "~5-15 MB"},
     ],
     "xiaomi": [
-        {"pkg": "com.miui.tv.analytics", "name": "Telemetría MIUI TV", "risk": "safe"},
-        {"pkg": "com.xiaomi.statistic", "name": "Estadísticas y tracking Xiaomi", "risk": "safe"},
-        {"pkg": "com.mitv.tvhome.mitvplus", "name": "Mi TV+ (canales patrocinados)", "risk": "safe"},
-        {"pkg": "com.xiaomi.floatingframe", "name": "Marco flotante promocional Xiaomi", "risk": "safe"},
-        {"pkg": "com.xm.webcontent", "name": "Contenido web promocional Xiaomi", "risk": "safe"},
-        {"pkg": "com.xiaomi.mimusic2", "name": "Mi Music", "risk": "safe"},
-        {"pkg": "com.mitv.gallery", "name": "Galería preinstalada Xiaomi", "risk": "safe"},
-        {"pkg": "com.xiaomo.tv.milegal", "name": "Aviso legal Mi", "risk": "safe"},
-        {"pkg": "fusion.android.tv.demo", "name": "Modo tienda / Demo", "risk": "safe"},
-        {"pkg": "android.autoinstalls.config.xiaomi.amelie", "name": "Autoinstalador promocional Xiaomi", "risk": "safe"},
-        {"pkg": "com.mstar.android.tv.disclaimercustomization", "name": "Aviso legal MStar", "risk": "safe"},
+        {"pkg": "com.miui.tv.analytics", "name": "Telemetría MIUI TV", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.xiaomi.statistic", "name": "Estadísticas y tracking Xiaomi", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.mitv.tvhome.mitvplus", "name": "Mi TV+ (canales patrocinados)", "risk": "safe", "est_mb": "~15-40 MB"},
+        {"pkg": "com.xiaomi.floatingframe", "name": "Marco flotante promocional Xiaomi", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.xm.webcontent", "name": "Contenido web promocional Xiaomi", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.xiaomi.mimusic2", "name": "Mi Music", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.mitv.gallery", "name": "Galería preinstalada Xiaomi", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.xiaomo.tv.milegal", "name": "Aviso legal Mi", "risk": "safe", "est_mb": "~1-5 MB"},
+        {"pkg": "fusion.android.tv.demo", "name": "Modo tienda / Demo", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "android.autoinstalls.config.xiaomi.amelie", "name": "Autoinstalador promocional Xiaomi", "risk": "safe", "est_mb": "~1-5 MB"},
+        {"pkg": "com.mstar.android.tv.disclaimercustomization", "name": "Aviso legal MStar", "risk": "safe", "est_mb": "~1-5 MB"},
     ],
     "sony": [
-        {"pkg": "com.sony.dtv.demomode", "name": "Modo tienda Sony", "risk": "safe"},
-        {"pkg": "com.sony.dtv.osat.album", "name": "Álbum Sony", "risk": "safe"},
-        {"pkg": "com.sony.dtv.recommendationservice", "name": "Recomendaciones Sony", "risk": "safe"},
+        {"pkg": "com.sony.dtv.demomode", "name": "Modo tienda Sony", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.sony.dtv.osat.album", "name": "Álbum Sony", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.sony.dtv.recommendationservice", "name": "Recomendaciones Sony", "risk": "safe", "est_mb": "~10-25 MB"},
     ],
     "tcl": [
-        {"pkg": "com.tcl.partnercustomizer", "name": "Anuncios partner TCL", "risk": "safe"},
-        {"pkg": "com.tcl.browser", "name": "Navegador TCL", "risk": "safe"},
-        {"pkg": "com.tcl.appcenter", "name": "Tienda secundaria TCL", "risk": "safe"},
+        {"pkg": "com.tcl.partnercustomizer", "name": "Anuncios partner TCL", "risk": "safe", "est_mb": "~5-15 MB"},
+        {"pkg": "com.tcl.browser", "name": "Navegador TCL", "risk": "safe", "est_mb": "~10-25 MB"},
+        {"pkg": "com.tcl.appcenter", "name": "Tienda secundaria TCL", "risk": "safe", "est_mb": "~10-25 MB"},
     ],
     "philips": [
-        {"pkg": "org.droidtv.eum", "name": "Manual electrónico Philips", "risk": "safe"},
-        {"pkg": "org.droidtv.demome", "name": "Modo tienda Philips", "risk": "safe"},
+        {"pkg": "org.droidtv.eum", "name": "Manual electrónico Philips", "risk": "safe", "est_mb": "~2-10 MB"},
+        {"pkg": "org.droidtv.demome", "name": "Modo tienda Philips", "risk": "safe", "est_mb": "~5-15 MB"},
     ],
     "hisense": [
-        {"pkg": "com.hisense.tv.demo", "name": "Modo tienda Hisense", "risk": "safe"},
+        {"pkg": "com.hisense.tv.demo", "name": "Modo tienda Hisense", "risk": "safe", "est_mb": "~5-15 MB"},
     ],
 }
 
@@ -478,6 +478,60 @@ def get_ram_info(reset_baseline=False):
         "tier": tier,
         "advice": advice,
     }
+
+
+def get_animation_scales():
+    """Read global Android animation scales."""
+    keys = ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+    vals = {}
+    for k in keys:
+        r = run_adb(["shell", "settings", "get", "global", k], timeout=6)
+        v = (r["stdout"] or "").strip() if r["ok"] else ""
+        if not v or v.lower() == "null":
+            v = "1.0"
+        vals[k] = v
+    return vals
+
+
+def get_top_ram_processes(limit=10):
+    """Parse `dumpsys meminfo` Total PSS by process to list top RAM consumers."""
+    r = run_adb(["shell", "dumpsys", "meminfo"], timeout=15)
+    if not r["ok"]:
+        return []
+    procs = []
+    in_section = False
+    for ln in r["stdout"].splitlines():
+        if "Total PSS by process:" in ln:
+            in_section = True
+            continue
+        if in_section:
+            if not ln.strip() or ln.startswith("Total PSS by OOM") or ln.startswith("Total PSS by category"):
+                break
+            # Format: "  142,312K: com.google.android.tvlauncher (pid 3124 / activities)"
+            m = re.match(r"^\s*([\d,\.]+)\s*[Kk]:\s+([^\s(]+)", ln)
+            if m:
+                kb = float(m.group(1).replace(",", ""))
+                proc_name = m.group(2).strip()
+                base_pkg = proc_name.split(":", 1)[0]
+                procs.append({
+                    "proc": proc_name,
+                    "pkg": base_pkg,
+                    "name": KNOWN_APP_NAMES.get(base_pkg, ""),
+                    "mb": round(kb / 1024.0, 1),
+                })
+                if len(procs) >= limit:
+                    break
+    return procs
+
+
+def get_process_ram_map():
+    """Return {base_pkg: total_pss_mb} for all currently running processes on the TV."""
+    procs = get_top_ram_processes(limit=250)
+    ram_map = {}
+    for p in procs:
+        pkg = p["pkg"]
+        ram_map[pkg] = round(ram_map.get(pkg, 0.0) + p["mb"], 1)
+    return ram_map
 
 
 def get_device_info():
@@ -904,6 +958,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
             return self.send_json({"ok": True, "ram": get_ram_info()})
 
+        if path == "/api/ram/top":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            return self.send_json({"ok": True, "processes": get_top_ram_processes(10), "ram": get_ram_info()})
+
+        if path == "/api/turbo/status":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            return self.send_json({"ok": True, "scales": get_animation_scales()})
+
         if path == "/api/debloat/all_packages":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
@@ -925,6 +989,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
             all_pkgs, disabled_pkgs, _ = list_packages_sets()
+            proc_ram_map = get_process_ram_map()
             brand_prof = STATE.get("device_info", {}).get("brand_profile", "universal")
 
             # Build curated profile items filtered to what ACTUALLY exists on the TV
@@ -941,6 +1006,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                             "disabled": pkg in disabled_pkgs,
                             "locked": locked,
                             "lock_reason": reason,
+                            "live_ram_mb": proc_ram_map.get(pkg, 0.0),
+                            "est_mb": e.get("est_mb", "~5-15 MB"),
                         })
 
             # Locked packages actually present on TV (for visibility)
@@ -1198,6 +1265,67 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
             return self.send_json({"ok": True, "ram": get_ram_info(reset_baseline=True)})
 
+        if path == "/api/ram/clean":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            ram_before = get_ram_info()
+            r1 = run_adb(["shell", "am", "kill-all"], timeout=12)
+            r2 = run_adb(["shell", "pm", "trim-caches", "128M"], timeout=15)
+            ram_after = get_ram_info()
+            step_delta = ram_after["mem_avail_mb"] - ram_before["mem_avail_mb"]
+            return self.send_json({
+                "ok": True,
+                "output": f"am kill-all: {r1['output']}\npm trim-caches 128M: {r2['output']}",
+                "ram": ram_after,
+                "step_delta_mb": step_delta,
+            })
+
+        if path == "/api/turbo/set":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            scale = str(data.get("scale", "0.5")).strip()
+            if scale not in ("0", "0.5", "1", "1.0"):
+                return self.send_json({"ok": False, "error": "Escala inválida (usa 0, 0.5 o 1)."}, 400)
+            logs = []
+            for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+                r = run_adb(["shell", "settings", "put", "global", k, scale], timeout=8)
+                logs.append(f"{k} = {scale}: {r['output']}")
+            return self.send_json({"ok": True, "scale": scale, "scales": get_animation_scales(), "output": "\n".join(logs)})
+
+        if path == "/api/launchers/force_home_android_tv":
+            """Safe 1-click reversible fallback for Android TV 10/11 (e.g. Xiaomi) when RoleManager ignores set-home-activity.
+            NEVER disables com.google.android.apps.tv.launcherx (Google TV)."""
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            target_act = (data.get("activity") or "com.optimizer.tvhome/com.ansub.tvhome.MainActivity").strip()
+            target_pkg = target_act.split("/", 1)[0]
+            all_pkgs, _, _ = list_packages_sets()
+            if "com.google.android.apps.tv.launcherx" in all_pkgs and "com.google.android.tvlauncher" not in all_pkgs:
+                return self.send_json({
+                    "ok": False,
+                    "error": "🔒 Bloqueado por seguridad: tu TV usa Google TV (launcherx), donde desactivar el launcher original puede provocar bootloop.",
+                    **get_installed_launchers(),
+                }, 403)
+            if "com.google.android.tvlauncher" not in all_pkgs:
+                return self.send_json({"ok": False, "error": "No se detectó com.google.android.tvlauncher en este TV."}, 400)
+            if target_pkg not in all_pkgs:
+                return self.send_json({"ok": False, "error": f"{target_pkg} no está instalado en el televisor."}, 400)
+
+            logs = []
+            r_en = run_adb(["shell", "pm", "enable", "--user", "0", target_pkg], timeout=10)
+            logs.append(f"enable {target_pkg}: {r_en['output']}")
+            r_dis = run_adb(["shell", "pm", "disable-user", "--user", "0", "com.google.android.tvlauncher"], timeout=10)
+            logs.append(f"disable-user tvlauncher (reversible): {r_dis['output']}")
+            after = get_installed_launchers()
+            switched = bool(after["active_home"] and after["active_home"].startswith(target_pkg + "/"))
+            logs.append(f"resolved HOME: {after['active_home']}")
+            return self.send_json({
+                "ok": r_dis["ok"],
+                "switched": switched,
+                "output": "\n".join(logs),
+                **after,
+            })
+
         if path == "/api/debloat/toggle":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
@@ -1391,6 +1519,25 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "gpu_mb": round((width * height * 2) / (1024 * 1024), 2) if width and height else 0,
                 "output": f"push: {r_push['output']}\ngrant: {r_grant['output']}",
             })
+
+        if path == "/api/optimizer/apply_background":
+            """Apply ONLY the background (gradient OR uploaded photo/flag + dim) without touching apps, clock, subtitle, or autotv."""
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            dim_val = max(0, min(85, int(data.get("dim", 35))))
+            wp_path = (data.get("wallpaper_path") or "").strip()
+            params = {
+                "reload": "1",
+                "stamp": str(int(datetime.datetime.now().timestamp() * 1000)),
+                "dim": str(dim_val),
+            }
+            if wp_path:
+                params["wallpaper"] = wp_path
+            else:
+                params["gradient"] = str(data.get("gradient", "0"))
+            cmd = build_safe_am_start_cmd(params)
+            r = run_adb(cmd, timeout=15)
+            return self.send_json({"ok": r["ok"], "cmd": "adb " + " ".join(cmd), "output": r["output"]})
 
         if path == "/api/optimizer/apply":
             if not STATE["target"]:
