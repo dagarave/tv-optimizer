@@ -36,6 +36,8 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputFilter;
@@ -98,6 +100,8 @@ public class MainActivity extends Activity {
     private static final String PREF_INPUT_NAMES = "inputnames", PREF_HIDDEN_INPUTS = "hiddeninputs";
     private static final String PREF_CLOCK = "clock", PREF_FAKE_INPUTS = "fakeinputs";
     private static final String PREF_SUBTITLE = "subtitle", PREF_DIM = "dim", PREF_AUTOTV = "autotv", PREF_CLOCK_POS = "clockpos";
+    private static final String PREF_WP_PATH = "wallpaper_path";
+    private static final String STUDIO_WP_JPG = "/sdcard/Download/optimizer_bg.jpg";
     private static final String CUSTOM_WP_PNG = "/sdcard/Pictures/fondo_tv.png";
     private static final String CUSTOM_WP_JPG = "/sdcard/Pictures/fondo_tv.jpg";
     private static boolean bootTvHandled = false;
@@ -154,6 +158,10 @@ public class MainActivity extends Activity {
     private boolean backHeld;
     private String okDownKey;
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private TvInputManager tvInputManager;
+    private TvInputManager.TvInputCallback tvInputCallback;
+
     private final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             dirty = true;
@@ -203,6 +211,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
         tp.topMargin = px(-20);
         clockBox.addView(time, tp);
+        if ("0".equals(clockPref) || "off".equalsIgnoreCase(clockPref)) {
+            date.setVisibility(View.GONE);
+            time.setVisibility(View.GONE);
+        }
 
         subtitleView = text(px(32), 0xE6FFFFFF, regular);
         subtitleView.setShadowLayer(px(6), 0, px(2), 0xAA000000);
@@ -235,11 +247,30 @@ public class MainActivity extends Activity {
             else cm.registerNetworkCallback(new NetworkRequest.Builder().build(), networkChanged);
         } catch (Exception ignored) {}
 
+        tvInputManager = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+        if (tvInputManager != null) {
+            tvInputCallback = new TvInputManager.TvInputCallback() {
+                @Override public void onInputAdded(String inputId) { onTvInputsChanged(); }
+                @Override public void onInputRemoved(String inputId) { onTvInputsChanged(); }
+                @Override public void onInputUpdated(String inputId) { onTvInputsChanged(); }
+            };
+            try { tvInputManager.registerCallback(tvInputCallback, mainHandler); } catch (Exception ignored) {}
+        }
+
         if (!bootTvHandled && "1".equals(prefs().getString(PREF_AUTOTV, "0"))
                 && SystemClock.elapsedRealtime() < 120000) {
             bootTvHandled = true;
-            openLiveTv();
+            mainHandler.postDelayed(() -> {
+                if (!isFinishing()) openLiveTv();
+            }, 3000L);
         }
+    }
+
+    private void onTvInputsChanged() {
+        runOnUiThread(() -> {
+            dirty = true;
+            refreshApps();
+        });
     }
 
     private FrameLayout.LayoutParams clockLayoutParams() {
@@ -294,7 +325,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        unregisterReceiver(packagesChanged);
+        mainHandler.removeCallbacksAndMessages(null);
+        if (tvInputManager != null && tvInputCallback != null) {
+            try { tvInputManager.unregisterCallback(tvInputCallback); } catch (Exception ignored) {}
+        }
+        try { unregisterReceiver(packagesChanged); } catch (Exception ignored) {}
         ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm != null) try { cm.unregisterNetworkCallback(networkChanged); } catch (Exception ignored) {}
         super.onDestroy();
@@ -306,7 +341,7 @@ public class MainActivity extends Activity {
         setIntent(intent);
         boolean clock = intent != null && intent.hasExtra("clock");
         boolean reload = intent != null && ("1".equals(intent.getStringExtra("reload"))
-                || intent.hasExtra("wallpaper") || intent.hasExtra("dim")
+                || intent.hasExtra("wallpaper") || intent.hasExtra("gradient") || intent.hasExtra("dim")
                 || intent.hasExtra("subtitle") || intent.hasExtra("clockpos"));
         boolean changed = saveConfig(intent);
         if (clock) {
@@ -329,11 +364,12 @@ public class MainActivity extends Activity {
         String clockpos = intent.getStringExtra("clockpos");
         String fake = intent.getStringExtra("fakeinputs");
         String wp = intent.getStringExtra("wallpaper");
+        String grad = intent.getStringExtra("gradient");
         String dim = intent.getStringExtra("dim");
         String sub = intent.getStringExtra("subtitle");
         String autotv = intent.getStringExtra("autotv");
         if (apps == null && quick == null && clock == null && clockpos == null && fake == null
-                && wp == null && dim == null && sub == null && autotv == null) return false;
+                && wp == null && grad == null && dim == null && sub == null && autotv == null) return false;
 
         SharedPreferences prefs = getSharedPreferences(PREFS, 0);
         String stamp = intent.getStringExtra("stamp");
@@ -352,7 +388,7 @@ public class MainActivity extends Activity {
         }
         if (clock != null) {
             clock = clock.trim();
-            if (clock.isEmpty() || clock.equalsIgnoreCase("auto")) e.remove(PREF_CLOCK);
+            if (clock.isEmpty() || clock.equalsIgnoreCase("auto") || clock.equals("1")) e.remove(PREF_CLOCK);
             else e.putString(PREF_CLOCK, clock);
         }
         if (clockpos != null) {
@@ -360,10 +396,22 @@ public class MainActivity extends Activity {
             if (clockpos.equals("center") || clockpos.equals("right")) e.putString(PREF_CLOCK_POS, clockpos);
             else e.putString(PREF_CLOCK_POS, "left");
         }
+        if (grad != null && (wp == null || wp.trim().isEmpty())) {
+            try {
+                int idx = Integer.parseInt(grad.trim());
+                if (idx >= 0 && idx < WALLPAPERS.length) e.putString("wallpaper", WALLPAPER_NAMES[idx]);
+            } catch (Exception ignored) {}
+        }
         if (wp != null) {
             wp = wp.trim();
-            if (wp.equalsIgnoreCase("custom")) e.putString("wallpaper", "Custom");
-            else if (!wp.isEmpty()) e.putString("wallpaper", wp);
+            if (wp.startsWith("/")) {
+                e.putString(PREF_WP_PATH, wp);
+                e.putString("wallpaper", "Custom");
+            } else if (wp.equalsIgnoreCase("custom")) {
+                e.putString("wallpaper", "Custom");
+            } else if (!wp.isEmpty()) {
+                e.putString("wallpaper", wp);
+            }
         }
         if (dim != null) {
             try {
@@ -487,9 +535,10 @@ public class MainActivity extends Activity {
         GradientDrawable bottom = radial(c[4], 1.0f, 1.1f, px(1000));
         for (GradientDrawable g : new GradientDrawable[] {base, top, bottom}) g.setDither(true);
         Drawable layers = new LayerDrawable(new Drawable[] {base, top, bottom});
-        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
+        int w = Math.min(getResources().getDisplayMetrics().widthPixels, 1920);
+        int h = Math.min(getResources().getDisplayMetrics().heightPixels, 1080);
         try {
-            Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
             layers.setBounds(0, 0, w, h);
             layers.draw(new Canvas(bm));
             if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -505,13 +554,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Drawable customBackground() {
-        File f = new File(CUSTOM_WP_PNG);
-        if (!f.exists()) f = new File(CUSTOM_WP_JPG);
-        if (!f.exists() || !f.canRead()) return background(WALLPAPERS[0]);
+    private File resolveCustomWallpaperFile() {
+        String savedPath = prefs().getString(PREF_WP_PATH, "");
+        String[] candidates = {savedPath, STUDIO_WP_JPG, CUSTOM_WP_PNG, CUSTOM_WP_JPG};
+        for (String path : candidates) {
+            if (path == null || path.isEmpty()) continue;
+            File f = new File(path);
+            if (f.exists() && f.canRead()) return f;
+        }
+        return null;
+    }
 
-        int w = getResources().getDisplayMetrics().widthPixels;
-        int h = getResources().getDisplayMetrics().heightPixels;
+    private Drawable customBackground() {
+        File f = resolveCustomWallpaperFile();
+        if (f == null) return background(WALLPAPERS[0]);
+
+        int w = Math.min(getResources().getDisplayMetrics().widthPixels, 1920);
+        int h = Math.min(getResources().getDisplayMetrics().heightPixels, 1080);
         try {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
@@ -520,10 +579,11 @@ public class MainActivity extends Activity {
             while (opts.outWidth / inSample > w * 2 && opts.outHeight / inSample > h * 2) inSample *= 2;
             opts.inJustDecodeBounds = false;
             opts.inSampleSize = inSample;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
             Bitmap src = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
             if (src == null) return background(WALLPAPERS[0]);
 
-            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
             Canvas canvas = new Canvas(out);
             float scaleImg = Math.max((float) w / src.getWidth(), (float) h / src.getHeight());
             int dw = Math.round(src.getWidth() * scaleImg);

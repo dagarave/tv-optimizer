@@ -1,34 +1,56 @@
-name: Build Optimizer APK
+name: Build & Release TV Optimizer APK
 
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'res/**'
+      - 'AndroidManifest.xml'
+      - 'build.sh'
+      - '.github/workflows/build-optimizer.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
 
-      - name: Install Android SDK 34
+      - name: Build optimizer.apk
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          chmod +x build.sh
+          ./build.sh
+          # Normalize output filename
+          if [ -f tvhome.apk ] && [ ! -f optimizer.apk ]; then
+            cp tvhome.apk optimizer.apk
+          fi
+          ls -lh *.apk
 
-      - name: Build APK
-        run: |
-          sh build.sh
-          cp out/tvhome.apk out/optimizer.apk
-
-      - name: Upload optimizer.apk
+      - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: optimizer-apk
-          path: out/optimizer.apk
+          path: optimizer.apk
+
+      - name: Publish Public Latest Release (no GitHub login required to download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0-latest
+          name: TV Optimizer v3.0 (Latest)
+          body: |
+            Compilación automática de **TV Optimizer**.
+            Descarga directa de `optimizer.apk` (no requiere cuenta de GitHub).
+          files: |
+            optimizer.apk
+          make_latest: true

@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TV Optimizer Studio v3.0</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --card: #131a26;
+    --card2: #1a2333;
+    --border: #263248;
+    --text: #e6edf7;
+    --muted: #8ea0be;
+    --accent: #3b82f6;
+    --accent2: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 99px; background: #1e3a5f; color: #93c5fd; font-weight: 600; }
+  .badge.ok { background: #14532d; color: #86efac; }
+  .badge.warn { background: #78350f; color: #fde68a; }
+  .badge.err { background: #7f1d1d; color: #fecaca; }
+
+  #versionBanner {
+    display: none; background: #7f1d1d; color: #fff; padding: 12px 22px;
+    font-weight: 600; text-align: center; border-bottom: 2px solid var(--danger);
+  }
+  .tabs {
+    display: flex; gap: 6px; padding: 12px 22px 0; border-bottom: 1px solid var(--border);
+    background: var(--bg); flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: none; border-bottom: 2px solid transparent;
+    padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+  }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--accent); }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 22px 240px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 12px; font-size: 1rem; display: flex; align-items: center; justify-content: space-between; }
+  label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 4px; }
+  input[type="text"], select {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 0.92rem;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 15px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.sec { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+  button.ok { background: #16a34a; }
+  button.warn { background: #d97706; }
+  button.danger { background: #dc2626; }
+
+  .alert {
+    padding: 11px 14px; border-radius: 8px; font-size: 0.86rem; margin-bottom: 12px;
+    border: 1px solid var(--border); background: var(--card2);
+  }
+  .alert.warn { border-color: #b45309; background: #2d1f0d; color: #fde68a; }
+  .alert.ok { border-color: #15803d; background: #0f291a; color: #bbf7d0; }
+  .alert.err { border-color: #b91c1c; background: #2c1215; color: #fecaca; }
+
+  /* Gradients */
+  .grad-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 8px 0 14px; }
+  .grad-swatch {
+    height: 36px; border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+  }
+  .grad-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+  /* Wallpaper Cropper */
+  .crop-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05080f;
+    border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
+    cursor: grab; user-select: none; touch-action: none;
+  }
+  .crop-stage:active { cursor: grabbing; }
+  .crop-stage canvas { width: 100%; height: 100%; display: block; }
+  .meter { font-size: 0.82rem; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+  .meter strong { color: var(--text); }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center;
+    cursor: pointer; background: var(--bg); transition: border-color .2s;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--accent); }
+  .dropzone.busy { opacity: 0.6; pointer-events: none; }
+
+  /* Package / App Lists */
+  .pkg-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .pkg-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 8px; background: var(--card2); border: 1px solid var(--border);
+  }
+  .pkg-meta { min-width: 0; }
+  .pkg-name { font-weight: 600; font-size: 0.9rem; }
+  .pkg-id { font-family: ui-monospace, monospace; font-size: 0.76rem; color: var(--muted); word-break: break-all; }
+
+  /* App chips */
+  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; }
+  .app-chip {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px;
+    background: var(--card2); border: 1px solid var(--border); cursor: pointer; font-size: 0.84rem;
+  }
+  .app-chip input { margin: 0; }
+
+  /* Live Terminal */
+  .terminal {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 205px;
+    background: #060910; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; z-index: 30;
+  }
+  .term-head {
+    display: flex; align-items: center; justify-content: space-between; padding: 6px 14px;
+    background: #0d1320; border-bottom: 1px solid var(--border); font-size: 0.8rem;
+  }
+  .term-out {
+    flex: 1; overflow-y: auto; padding: 8px 14px; font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.8rem; color: #cbd5e1; white-space: pre-wrap; margin: 0;
+  }
+  .term-in {
+    display: flex; border-top: 1px solid var(--border); background: #0a0f1a;
+  }
+  .term-in span { padding: 8px 10px; color: var(--accent2); font-family: monospace; font-weight: 700; }
+  .term-in input {
+    flex: 1; border: none; background: transparent; color: #fff; font-family: monospace;
+    font-size: 0.86rem; outline: none; padding: 8px 4px;
+  }
+</style>
+</head>
+<body>
+
+<div id="versionBanner"></div>
+
+<header>
+  <div class="brand">
+    📺 TV Optimizer Studio <span class="badge">v3.0 Blindado</span>
+  </div>
+  <div class="row">
+    <span id="connStatus" class="badge warn">Desconectado</span>
+    <span id="adbBadge" class="badge">ADB: comprobando...</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-conn', this)">1. Conexión y Backup</button>
+  <button class="tab-btn" onclick="showTab('tab-opt', this)">2. Personalizar Optimizer</button>
+  <button class="tab-btn" onclick="showTab('tab-debloat', this)">3. Debloat y Modo Mitades</button>
+  <button class="tab-btn" onclick="showTab('tab-launchers', this)">4. Launchers (Seguro)</button>
+</div>
+
+<main>
+  <!-- TAB 1: CONNECTION & BACKUP -->
+  <section id="tab-conn" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h3>Conectar televisor por Wi-Fi (ADB)</h3>
+        <label for="tvIp">Dirección IP de tu TV (puerto :5555 automático si se omite)</label>
+        <div class="row">
+          <input type="text" id="tvIp" placeholder="192.168.1.50" style="flex:1" />
+          <button id="btnConnect" onclick="connectTV()">Conectar</button>
+        </div>
+        <div id="connectAlert" style="margin-top:12px;"></div>
+        <div id="deviceCard" style="display:none; margin-top:12px;" class="alert ok"></div>
+      </div>
+
+      <div class="card">
+        <h3>Copia de seguridad y Restauración</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">
+          Guarda el estado exacto de tus paquetes y launcher antes de limpiar. Todos los cambios usan <code>pm disable-user</code> (100 % reversible).
+        </p>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="ok" onclick="createBackup()">💾 Crear Backup ahora</button>
+          <button class="sec" onclick="runXiaomiDiag()">🩺 Diagnóstico rápido Xiaomi / Power</button>
+        </div>
+        <div id="diagBox"></div>
+        <div id="backupList" class="pkg-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CUSTOMIZE OPTIMIZER -->
+  <section id="tab-opt" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h3>Fondo de pantalla (Recorte exacto a la resolución de tu TV)</h3>
+        <div class="alert" id="resCapNote">
+          Conecta tu TV para leer su resolución real (<code>wm size</code>). Nunca se subirá una imagen mayor a la resolución de la interfaz del televisor.
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="loadBgImage(this)" />
+          <button class="sec" onclick="document.getElementById('bgFile').click()">🖼️ Elegir foto</button>
+          <select id="bgResMode" style="width:auto; flex:1;" onchange="updateCropPreview()">
+            <option value="native">Nativa UI del TV (máx. 1920×1080)</option>
+            <option value="720p">Eco 720p (1280×720 · mitad de RAM GPU)</option>
+            <option value="540p">Ultra-Lite 540p (960×540 · TVs 1 GB RAM)</option>
+          </select>
+        </div>
+
+        <div class="crop-stage" id="cropStage">
+          <canvas id="cropCanvas" width="1280" height="720"></canvas>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <label style="margin:0; width:60px;">Zoom</label>
+          <input type="range" id="bgZoom" min="1" max="3" step="0.02" value="1" style="flex:1" oninput="updateCropPreview()" />
+          <label style="margin:0; width:70px;">Calidad</label>
+          <input type="range" id="bgQual" min="50" max="92" step="2" value="82" style="width:110px" oninput="updateCropPreview()" />
+        </div>
+        <div class="meter" id="bgMeter">
+          <span>Salida: <strong id="mRes">1280×720</strong></span>
+          <span>Archivo: <strong id="mSize">0 KB</strong></span>
+          <span>RAM GPU estimada: <strong id="mGpu">3.5 MB</strong></span>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="ok" id="btnUploadBg" onclick="uploadWallpaper()" disabled>⬆️ Subir fondo recortado a la TV</button>
+          <button class="sec" onclick="clearWallpaper()">Usar degradado</button>
+        </div>
+
+        <label style="margin-top:16px;">O elige uno de los 14 degradados ligeros (0 MB de imagen)</label>
+        <div class="grad-grid" id="gradGrid"></div>
+      </div>
+
+      <div class="card">
+        <h3>Ajustes y Apps reales de tu TV</h3>
+        <label for="optSubtitle">Subtítulo / Saludo (espacios y acentos protegidos)</label>
+        <input type="text" id="optSubtitle" placeholder="Ej: Salón · Buenas tardes" />
+
+        <div class="row" style="margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="optClock" checked /> Mostrar reloj
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;" title="Mantener desactivado en Xiaomi/MediaTek para evitar conflictos de reposo y CH LIST">
+            <input type="checkbox" id="optAutoTv" /> Autoarranque TDT (desactivado por defecto en Xiaomi)
+          </label>
+        </div>
+
+        <label style="margin-top:14px;">
+          Apps instaladas reales en tu TV
+          <button class="sec" style="padding:3px 9px; font-size:0.75rem; margin-left:8px;" onclick="loadTvApps()">🔄 Sincronizar</button>
+        </label>
+        <div id="tvAppsGrid" class="app-grid">
+          <div style="color:var(--muted); font-size:0.84rem;">Conecta la TV para listar sus apps reales...</div>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button class="ok" onclick="applyOptimizer()">🚀 Aplicar todo en la TV ahora</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+        <h3>Instalar / Actualizar optimizer.apk</h3>
+        <div class="dropzone" id="apkDrop" onclick="document.getElementById('apkInput').click()">
+          📦 Arrastra aquí <strong>optimizer.apk</strong> o haz clic para seleccionarlo<br/>
+          <small style="color:var(--muted);">Recuperación automática de <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code> + permiso de almacenamiento</small>
+        </div>
+        <input type="file" id="apkInput" accept=".apk" style="display:none" onchange="installApkFile(this.files[0])" />
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DEBLOAT & BISECT -->
+  <section id="tab-debloat" class="panel">
+    <div id="noBackupWarn" class="alert warn" style="display:none;">
+      ⚠ Aún no tienes ningún backup guardado. <button class="ok" style="margin-left:8px; padding:5px 10px;" onclick="createBackup()">Crear Backup ahora</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>
+          Limpieza segura (Hard-Lock activo)
+          <select id="profileSelect" style="width:auto;" onchange="renderDebloatList()">
+            <option value="universal">Perfil Universal</option>
+            <option value="xiaomi">Perfil Xiaomi (Seguro)</option>
+            <option value="sony">Perfil Sony</option>
+            <option value="tcl">Perfil TCL</option>
+            <option value="philips">Perfil Philips</option>
+            <option value="hisense">Perfil Hisense</option>
+          </select>
+        </h3>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="sec" onclick="loadDebloatStatus()">🔄 Leer paquetes de la TV</button>
+          <button class="warn" onclick="applyProfileBatch('disable')">🧹 Desactivar seguros del perfil</button>
+          <button class="ok" onclick="applyProfileBatch('enable')">↩️ Restaurar todos los seguros</button>
+        </div>
+        <div id="debloatList" class="pkg-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>🔍 Aislador de fallos por mitades (Búsqueda binaria)</h3>
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+          Si notas un fallo tras limpiar (por ejemplo, botón Power o CH LIST), divide los paquetes desactivados en dos mitades para encontrar el culpable exacto en 3–4 pasos.
+        </p>
+        <div class="row" style="margin-bottom:10px;">
+          <button onclick="bisectStart()">1. Cargar paquetes desactivados</button>
+          <button class="sec" onclick="bisectRestoreAll()">↩️ Reactivar todos</button>
+        </div>
+        <div id="bisectBox" class="alert">Pulsa <strong>Cargar paquetes desactivados</strong> para iniciar.</div>
+        <div id="bisectControls" style="display:none;" class="row">
+          <button class="warn" onclick="bisectTestHalf('A')">Probar Mitad A (desactiva A, activa B)</button>
+          <button class="warn" onclick="bisectTestHalf('B')">Probar Mitad B (desactiva B, activa A)</button>
+          <button class="danger" onclick="bisectNarrow('fail')">❌ En esta mitad FALLA</button>
+          <button class="ok" onclick="bisectNarrow('ok')">✅ En esta mitad FUNCIONA</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+        <h3>🔒 Paquetes blindados en tu TV (Intocables)</h3>
+        <div id="lockedList" class="pkg-list" style="max-height:170px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LAUNCHERS -->
+  <section id="tab-launchers" class="panel">
+    <div class="card">
+      <h3>Gestión segura de Launchers</h3>
+      <div class="alert ok">
+        <strong>Regla blindada v3.0 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <button class="sec" onclick="loadLaunchers()">🔄 Actualizar estado</button>
+        <button class="ok" onclick="restoreStockLauncher()">↩️ Restaurar Launcher original de Google</button>
+      </div>
+      <div id="launchersList" class="pkg-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- LIVE ADB TERMINAL -->
+<div class="terminal">
+  <div class="term-head">
+    <div>💻 Terminal ADB en Vivo</div>
+    <div class="row">
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('devices')">devices</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('shell wm size')">wm size</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('shell pm list packages -d')">desactivados</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="copyTerm()">Copiar</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="clearTerm()">Limpiar</button>
+    </div>
+  </div>
+  <pre class="term-out" id="termOut">TV Optimizer Studio v3.0 listo.</pre>
+  <div class="term-in">
+    <span>adb &gt;</span>
+    <input id="termInput" type="text" placeholder="Escribe un comando ADB (ej: shell pm list packages -d) y pulsa Enter..." onkeydown="if(event.key==='Enter') sendTermCmd()" />
+  </div>
+</div>
+
+<script>
+const FRONTEND_VERSION = "3.0.0";
+const GRADIENTS = [
+  "linear-gradient(135deg,#0f172a,#1e293b)",
+  "linear-gradient(135deg,#090d16,#1e3a8a)",
+  "linear-gradient(135deg,#130f40,#30336b)",
+  "linear-gradient(135deg,#0f2027,#2c5364)",
+  "linear-gradient(135deg,#1a1a2e,#16213e)",
+  "linear-gradient(135deg,#1f1c2c,#4b3869)",
+  "linear-gradient(135deg,#0b3d2e,#071e22)",
+  "linear-gradient(135deg,#2c0735,#613dc1)",
+  "linear-gradient(135deg,#3a1c71,#d76d77)",
+  "linear-gradient(135deg,#141e30,#243b55)",
+  "linear-gradient(135deg,#232526,#414345)",
+  "linear-gradient(135deg,#200122,#6f0000)",
+  "linear-gradient(135deg,#000428,#004e92)",
+  "linear-gradient(135deg,#16222a,#3a6073)"
+];
+
+let selectedGradient = 0;
+let deviceInfo = null;
+let debloatData = null;
+let uploadedWallpaperPath = "";
+
+// Cropper state
+let bgImg = null;
+let bgOffsetX = 0, bgOffsetY = 0;
+let dragging = false, dragStartX = 0, dragStartY = 0;
+let lastDataUrl = "";
+let lastOutW = 1280, lastOutH = 720;
+
+// Bisect state
+let bisectPool = [];
+let bisectActiveHalf = null;
+
+function logTerm(msg) {
+  const el = document.getElementById("termOut");
+  el.textContent += "\n" + msg;
+  el.scrollTop = el.scrollHeight;
+}
+function clearTerm() { document.getElementById("termOut").textContent = ""; }
+function copyTerm() { navigator.clipboard.writeText(document.getElementById("termOut").textContent); }
+
+function showTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+  if (id === "tab-debloat" && deviceInfo) loadDebloatStatus();
+  if (id === "tab-launchers" && deviceInfo) loadLaunchers();
+  if (id === "tab-opt" && deviceInfo) loadTvApps();
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    ...opts
+  });
+  return res.json();
+}
+
+async function init() {
+  // Build gradients
+  const gg = document.getElementById("gradGrid");
+  GRADIENTS.forEach((g, idx) => {
+    const d = document.createElement("div");
+    d.className = "grad-swatch" + (idx === 0 ? " selected" : "");
+    d.style.background = g;
+    d.onclick = () => {
+      selectedGradient = idx;
+      uploadedWallpaperPath = "";
+      document.querySelectorAll(".grad-swatch").forEach(x => x.classList.remove("selected"));
+      d.classList.add("selected");
+      drawCropCanvas();
+    };
+    gg.appendChild(d);
+  });
+
+  // Restore last IP
+  const savedIp = localStorage.getItem("tvopt_last_ip");
+  if (savedIp) document.getElementById("tvIp").value = savedIp;
+
+  setupCropperEvents();
+  setupApkDropzone();
+  drawCropCanvas();
+
+  try {
+    const ping = await api("/api/ping");
+    if (ping.version !== FRONTEND_VERSION) {
+      const b = document.getElementById("versionBanner");
+      b.style.display = "block";
+      b.textContent = `⚠ Versión de servidor desactualizada (${ping.version || "antigua"} vs ${FRONTEND_VERSION}). Cierra la ventana negra anterior y reinicia start_studio.bat.`;
+    }
+    document.getElementById("adbBadge").textContent = `ADB v${ping.adb_version || "?"}`;
+    loadBackups();
+  } catch (e) {
+    const b = document.getElementById("versionBanner");
+    b.style.display = "block";
+    b.textContent = "⚠ No se detecta server.py en el puerto 8765. Ejecuta start_studio.bat.";
+  }
+}
+
+async function connectTV() {
+  const ip = document.getElementById("tvIp").value.trim();
+  const btn = document.getElementById("btnConnect");
+  const alertEl = document.getElementById("connectAlert");
+  btn.disabled = true;
+  alertEl.innerHTML = `<div class="alert">Conectando con ${ip}...</div>`;
+  logTerm(`$ adb connect ${ip}`);
+
+  try {
+    const res = await api("/api/connect", { method: "POST", body: JSON.stringify({ ip }) });
+    logTerm(res.output || res.error || "");
+    if (!res.ok) {
+      const cls = res.error_type === "unauthorized" ? "warn" : "err";
+      alertEl.innerHTML = `<div class="alert ${cls}">${res.error}</div>`;
+      document.getElementById("connStatus").className = "badge err";
+      document.getElementById("connStatus").textContent = res.error_type === "unauthorized" ? "Autorización pendiente" : "Error";
+      return;
+    }
+
+    localStorage.setItem("tvopt_last_ip", ip);
+    deviceInfo = res.info;
+    document.getElementById("connStatus").className = "badge ok";
+    document.getElementById("connStatus").textContent = `Conectado: ${res.target}`;
+    alertEl.innerHTML = "";
+
+    const r = deviceInfo.resolution;
+    const card = document.getElementById("deviceCard");
+    card.style.display = "block";
+    card.innerHTML = `
+      <strong>${deviceInfo.manufacturer} ${deviceInfo.model}</strong> (Android ${deviceInfo.android_version} · SDK ${deviceInfo.sdk})<br/>
+      Perfil recomendado: <strong>${deviceInfo.brand_profile.toUpperCase()}</strong> ·
+      RAM libre: <strong>${deviceInfo.mem_avail_mb} / ${deviceInfo.mem_total_mb} MB</strong><br/>
+      Resolución UI (<code>wm size</code>): <strong>${r.ui_width}×${r.ui_height}</strong> (tope fondo: <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong>)<br/>
+      Inicio actual: <code>${deviceInfo.active_home || "desconocido"}</code>
+    `;
+
+    document.getElementById("resCapNote").innerHTML =
+      `Resolución real detectada en tu TV: <strong>${r.ui_width}×${r.ui_height}</strong>. El recortador bloquea la salida a un máximo exacto de <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong> para no desperdiciar memoria.`;
+    document.getElementById("profileSelect").value = deviceInfo.brand_profile;
+    document.getElementById("noBackupWarn").style.display = res.has_backups ? "none" : "block";
+
+    updateCropPreview();
+    loadBackups();
+    loadTvApps();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadBackups() {
+  const res = await api("/api/backups");
+  const el = document.getElementById("backupList");
+  if (!res.backups || !res.backups.length) {
+    el.innerHTML = `<div style="color:var(--muted); font-size:0.84rem;">No hay backups todavía.</div>`;
+    return;
+  }
+  document.getElementById("noBackupWarn").style.display = "none";
+  el.innerHTML = res.backups.map(b => `
+    <div class="pkg-item">
+      <div class="pkg-meta">
+        <div class="pkg-name">${b.model} · ${b.created_at}</div>
+        <div class="pkg-id">${b.filename} (${b.disabled_count} desactivados)</div>
+      </div>
+      <button class="sec" onclick="restoreBackup('${b.filename}')">Restaurar</button>
+    </div>
+  `).join("");
+}
+
+async function createBackup() {
+  const res = await api("/api/backup/create", { method: "POST", body: "{}" });
+  if (!res.ok) return alert(res.error);
+  logTerm(`[BACKUP] Guardado: ${res.filename}`);
+  loadBackups();
+}
+
+async function restoreBackup(filename) {
+  if (!confirm(`¿Restaurar estado del backup ${filename}?`)) return;
+  const res = await api("/api/backup/restore", { method: "POST", body: JSON.stringify({ filename }) });
+  logTerm(`[RESTORE]\n${res.output || res.error}`);
+  alert(res.ok ? `Backup restaurado (${res.restored_count} paquetes reactivados).` : res.error);
+}
+
+async function runXiaomiDiag() {
+  const box = document.getElementById("diagBox");
+  const res = await api("/api/diagnostics/xiaomi");
+  if (!res.ok) { box.innerHTML = `<div class="alert err">${res.error}</div>`; return; }
+  const pkgs = Object.entries(res.critical_packages).map(([k,v]) => `<li><code>${k}</code>: <strong>${v}</strong></li>`).join("");
+  box.innerHTML = `
+    <div class="alert">
+      <strong>Diagnóstico Power / CH LIST / Inicio</strong><br/>
+      Accesibilidad: <code>${res.accessibility}</code><br/>
+      Wake-on-BLE MAC: <code>${res.wake_up_rc}</code><br/>
+      HOME activo: <code>${res.active_home}</code>
+      <ul style="margin:6px 0 0 18px; padding:0; font-size:0.82rem;">${pkgs}</ul>
+    </div>`;
+}
+
+// ---------------- WALLPAPER CROPPER (EXACT TV RESOLUTION CAP) ----------------
+function getTargetOutputDims() {
+  const mode = document.getElementById("bgResMode").value;
+  const maxW = deviceInfo ? deviceInfo.resolution.max_wallpaper_width : 1920;
+  const maxH = deviceInfo ? deviceInfo.resolution.max_wallpaper_height : 1080;
+  if (mode === "540p") return { w: Math.min(960, maxW), h: Math.min(540, maxH) };
+  if (mode === "720p") return { w: Math.min(1280, maxW), h: Math.min(720, maxH) };
+  return { w: maxW, h: maxH };
+}
+
+function loadBgImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      bgImg = img;
+      bgOffsetX = 0; bgOffsetY = 0;
+      document.getElementById("bgZoom").value = "1";
+      document.getElementById("btnUploadBg").disabled = false;
+      updateCropPreview();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearWallpaper() {
+  bgImg = null;
+  uploadedWallpaperPath = "";
+  document.getElementById("btnUploadBg").disabled = true;
+  drawCropCanvas();
+}
+
+function setupCropperEvents() {
+  const stage = document.getElementById("cropStage");
+  stage.addEventListener("pointerdown", e => {
+    if (!bgImg) return;
+    dragging = true;
+    dragStartX = e.clientX - bgOffsetX;
+    dragStartY = e.clientY - bgOffsetY;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!dragging || !bgImg) return;
+    bgOffsetX = e.clientX - dragStartX;
+    bgOffsetY = e.clientY - dragStartY;
+    drawCropCanvas();
+  });
+  stage.addEventListener("pointerup", () => { dragging = false; updateCropPreview(); });
+}
+
+function drawCropCanvas() {
+  const canvas = document.getElementById("cropCanvas");
+  const dims = getTargetOutputDims();
+  lastOutW = dims.w; lastOutH = dims.h;
+  canvas.width = dims.w;
+  canvas.height = dims.h;
+  const ctx = canvas.getContext("2d");
+
+  if (!bgImg) {
+    // Draw selected gradient preview
+    const grad = ctx.createLinearGradient(0, 0, dims.w, dims.h);
+    grad.addColorStop(0, "#0f172a");
+    grad.addColorStop(1, "#1e3a8a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, dims.w, dims.h);
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.font = `600 ${Math.round(dims.h * 0.04)}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.fillText(`Degradado #${selectedGradient + 1} · Sube una foto para recortarla a ${dims.w}×${dims.h}`, dims.w / 2, dims.h / 2);
+    return;
+  }
+
+  const zoom = parseFloat(document.getElementById("bgZoom").value);
+  const scaleCover = Math.max(dims.w / bgImg.width, dims.h / bgImg.height) * zoom;
+  const drawW = bgImg.width * scaleCover;
+  const drawH = bgImg.height * scaleCover;
+
+  // Clamp pan within image bounds so there are no black bars
+  const maxPanX = Math.max(0, (drawW - dims.w) / 2);
+  const maxPanY = Math.max(0, (drawH - dims.h) / 2);
+  const ratioToCanvas = dims.w / document.getElementById("cropStage").clientWidth;
+  let px = bgOffsetX * ratioToCanvas;
+  let py = bgOffsetY * ratioToCanvas;
+  px = Math.max(-maxPanX, Math.min(maxPanX, px));
+  py = Math.max(-maxPanY, Math.min(maxPanY, py));
+
+  const x = (dims.w - drawW) / 2 + px;
+  const y = (dims.h - drawH) / 2 + py;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, dims.w, dims.h);
+  ctx.drawImage(bgImg, x, y, drawW, drawH);
+}
+
+function updateCropPreview() {
+  drawCropCanvas();
+  const canvas = document.getElementById("cropCanvas");
+  const qual = parseInt(document.getElementById("bgQual").value, 10) / 100;
+  document.getElementById("mRes").textContent = `${lastOutW}×${lastOutH}`;
+  document.getElementById("mGpu").textContent = `${((lastOutW * lastOutH * 4) / (1024 * 1024)).toFixed(2)} MB`;
+  if (bgImg) {
+    lastDataUrl = canvas.toDataURL("image/jpeg", qual);
+    const kb = Math.round((lastDataUrl.length * 3) / 4 / 1024);
+    document.getElementById("mSize").textContent = `${kb} KB`;
+  } else {
+    lastDataUrl = "";
+    document.getElementById("mSize").textContent = "0 KB (degradado)";
+  }
+}
+
+async function uploadWallpaper() {
+  if (!bgImg || !lastDataUrl) return;
+  const btn = document.getElementById("btnUploadBg");
+  btn.disabled = true;
+  logTerm(`[WALLPAPER] Subiendo ${lastOutW}x${lastOutH}...`);
+  try {
+    const res = await api("/api/wallpaper/upload", {
+      method: "POST",
+      body: JSON.stringify({ image_base64: lastDataUrl, width: lastOutW, height: lastOutH })
+    });
+    logTerm(res.output || res.error);
+    if (res.ok) {
+      uploadedWallpaperPath = res.remote_path;
+      alert(`Fondo subido (${res.size_kb} KB · ${res.gpu_mb} MB RAM GPU). Ahora pulsa 'Aplicar todo en la TV ahora'.`);
+    } else {
+      alert(res.error);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------- TV APPS & OPTIMIZER APPLY ----------------
+async function loadTvApps() {
+  const grid = document.getElementById("tvAppsGrid");
+  grid.innerHTML = `<div style="color:var(--muted);">Leyendo apps instaladas en la TV...</div>`;
+  const res = await api("/api/tv_apps");
+  if (!res.ok) { grid.innerHTML = `<div class="alert err">${res.error}</div>`; return; }
+  grid.innerHTML = res.apps.map((a, idx) => `
+    <label class="app-chip">
+      <input type="checkbox" class="tv-app-cb" value="${a.pkg}" ${idx < 6 ? "checked" : ""} />
+      <span><strong>${a.name}</strong><br/><small style="color:var(--muted); font-size:0.7rem;">${a.pkg}</small></span>
+    </label>
+  `).join("");
+}
+
+async function applyOptimizer() {
+  const apps = Array.from(document.querySelectorAll(".tv-app-cb:checked")).map(x => x.value);
+  const payload = {
+    gradient: selectedGradient,
+    subtitle: document.getElementById("optSubtitle").value,
+    clock: document.getElementById("optClock").checked,
+    autotv: document.getElementById("optAutoTv").checked,
+    apps,
+    wallpaper_path: uploadedWallpaperPath
+  };
+  const res = await api("/api/optimizer/apply", { method: "POST", body: JSON.stringify(payload) });
+  logTerm(`$ ${res.cmd || "am start"}\n${res.output || res.error}`);
+  if (!res.ok) alert(res.error || "Error aplicando configuración.");
+}
+
+// ---------------- APK INSTALLER ----------------
+function setupApkDropzone() {
+  const dz = document.getElementById("apkDrop");
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", e => {
+    const file = e.dataTransfer.files[0];
+    if (file) installApkFile(file);
+  });
+}
+
+function installApkFile(file) {
+  if (!file || !file.name.endsWith(".apk")) return alert("Selecciona un archivo .apk válido.");
+  const dz = document.getElementById("apkDrop");
+  dz.classList.add("busy");
+  dz.innerHTML = `⏳ Instalando <strong>${file.name}</strong>... (no pulses de nuevo)`;
+
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const res = await api("/api/apk/install", {
+        method: "POST",
+        body: JSON.stringify({ filename: file.name, apk_base64: e.target.result })
+      });
+      logTerm(`[APK]\n${res.output || res.error}`);
+      alert(res.ok ? "✅ APK instalado y permisos concedidos." : `❌ Error instalando APK:\n${res.output || res.error}`);
+    } finally {
+      dz.classList.remove("busy");
+      dz.innerHTML = `📦 Arrastra aquí <strong>optimizer.apk</strong> o haz clic para seleccionarlo<br/><small style="color:var(--muted);">Recuperación automática de firma incompatible + permiso de almacenamiento</small>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------------- DEBLOAT & BISECT ----------------
+async function loadDebloatStatus() {
+  const res = await api("/api/debloat/status");
+  if (!res.ok) return;
+  debloatData = res;
+  document.getElementById("noBackupWarn").style.display = res.has_backups ? "none" : "block";
+  renderDebloatList();
+
+  const lockedEl = document.getElementById("lockedList");
+  lockedEl.innerHTML = res.protected_present.map(p => `
+    <div class="pkg-item">
+      <div class="pkg-meta">
+        <div class="pkg-name">🔒 ${p.pkg}</div>
+        <div class="pkg-id">${p.reason}</div>
+      </div>
+    </div>
+  `).join("") || `<div style="color:var(--muted);">Sin datos.</div>`;
+}
+
+function renderDebloatList() {
+  if (!debloatData) return;
+  const prof = document.getElementById("profileSelect").value;
+  const items = debloatData.profiles[prof] || [];
+  const el = document.getElementById("debloatList");
+  if (!items.length) {
+    el.innerHTML = `<div class="alert">No hay paquetes de este perfil instalados en tu TV.</div>`;
+    return;
+  }
+  el.innerHTML = items.map(it => `
+    <div class="pkg-item">
+      <div class="pkg-meta">
+        <div class="pkg-name">${it.name}</div>
+        <div class="pkg-id">${it.pkg}</div>
+      </div>
+      ${it.locked
+        ? `<span class="badge err" title="${it.lock_reason}">🔒 Blindado</span>`
+        : `<button class="${it.disabled ? "ok" : "sec"}" onclick="togglePkg('${it.pkg}','${it.disabled ? "enable" : "disable"}')">${it.disabled ? "Reactivar" : "Desactivar"}</button>`
+      }
+    </div>
+  `).join("");
+}
+
+async function togglePkg(pkg, action) {
+  const res = await api("/api/debloat/toggle", { method: "POST", body: JSON.stringify({ pkg, action }) });
+  logTerm(`[DEBLOAT] ${action} ${pkg} -> ${res.output || res.error}`);
+  if (!res.ok) alert(res.error);
+  loadDebloatStatus();
+}
+
+async function applyProfileBatch(action) {
+  if (!debloatData) return;
+  const prof = document.getElementById("profileSelect").value;
+  const pkgs = (debloatData.profiles[prof] || []).filter(x => !x.locked).map(x => x.pkg);
+  if (!pkgs.length) return;
+  const res = await api("/api/debloat/batch", { method: "POST", body: JSON.stringify({ packages: pkgs, action }) });
+  logTerm(`[BATCH ${action}] ${pkgs.length} paquetes procesados.`);
+  loadDebloatStatus();
+}
+
+async function bisectStart() {
+  await loadDebloatStatus();
+  if (!debloatData || !debloatData.disabled_packages.length) {
+    document.getElementById("bisectBox").innerHTML = "No hay paquetes desactivados en la TV actualmente.";
+    return;
+  }
+  bisectPool = [...debloatData.disabled_packages];
+  bisectActiveHalf = null;
+  document.getElementById("bisectControls").style.display = "flex";
+  updateBisectUI();
+}
+
+function updateBisectUI() {
+  const box = document.getElementById("bisectBox");
+  if (bisectPool.length === 1) {
+    box.className = "alert err";
+    box.innerHTML = `🎯 <strong>Culpable aislado:</strong> <code>${bisectPool[0]}</code><br/>Pulsa reactivar ese paquete y añádelo a excepciones.`;
+    return;
+  }
+  const mid = Math.ceil(bisectPool.length / 2);
+  const halfA = bisectPool.slice(0, mid);
+  const halfB = bisectPool.slice(mid);
+  box.className = "alert";
+  box.innerHTML = `
+    Sospechosos restantes: <strong>${bisectPool.length}</strong> (Mitad A: ${halfA.length} · Mitad B: ${halfB.length})<br/>
+    Probando ahora: <strong>${bisectActiveHalf || "Ninguna todavía"}</strong>
+  `;
+}
+
+async function bisectTestHalf(which) {
+  const mid = Math.ceil(bisectPool.length / 2);
+  const halfA = bisectPool.slice(0, mid);
+  const halfB = bisectPool.slice(mid);
+  bisectActiveHalf = which;
+  const toDisable = which === "A" ? halfA : halfB;
+  const toEnable = which === "A" ? halfB : halfA;
+  const res = await api("/api/bisect/apply", { method: "POST", body: JSON.stringify({ disable: toDisable, enable: toEnable }) });
+  logTerm(`[MITAD ${which}]\n${res.output}`);
+  updateBisectUI();
+}
+
+function bisectNarrow(outcome) {
+  if (!bisectActiveHalf) return alert("Primero pulsa 'Probar Mitad A' o 'Probar Mitad B'.");
+  const mid = Math.ceil(bisectPool.length / 2);
+  const halfA = bisectPool.slice(0, mid);
+  const halfB = bisectPool.slice(mid);
+  if (outcome === "fail") {
+    bisectPool = bisectActiveHalf === "A" ? halfA : halfB;
+  } else {
+    bisectPool = bisectActiveHalf === "A" ? halfB : halfA;
+  }
+  bisectActiveHalf = null;
+  updateBisectUI();
+}
+
+async function bisectRestoreAll() {
+  if (!debloatData) await loadDebloatStatus();
+  const pkgs = debloatData ? debloatData.disabled_packages : [];
+  if (!pkgs.length) return;
+  const res = await api("/api/debloat/batch", { method: "POST", body: JSON.stringify({ packages: pkgs, action: "enable" }) });
+  logTerm(`[RESTAURAR TODO] ${pkgs.length} paquetes reactivados.`);
+  loadDebloatStatus();
+}
+
+// ---------------- LAUNCHERS ----------------
+async function loadLaunchers() {
+  const res = await api("/api/launchers");
+  if (!res.ok) return;
+  const el = document.getElementById("launchersList");
+  el.innerHTML = res.launchers.filter(l => l.installed).map(l => `
+    <div class="pkg-item">
+      <div class="pkg-meta">
+        <div class="pkg-name">${l.name} ${l.active ? '<span class="badge ok">ACTIVO</span>' : ''} ${l.is_stock ? '<span class="badge">Stock protegido</span>' : ''}</div>
+        <div class="pkg-id">${l.activity} ${l.disabled ? '(desactivado)' : ''}</div>
+      </div>
+      <button class="${l.active ? "sec" : "ok"}" onclick="setLauncher('${l.activity}')">Poner como Inicio</button>
+    </div>
+  `).join("");
+}
+
+async function setLauncher(activity) {
+  const res = await api("/api/launchers/set", { method: "POST", body: JSON.stringify({ activity }) });
+  logTerm(`[LAUNCHER] set-home ${activity} -> ${res.output || res.error}`);
+  loadLaunchers();
+}
+
+async function restoreStockLauncher() {
+  const res = await api("/api/launchers/restore_stock", { method: "POST", body: "{}" });
+  logTerm(`[LAUNCHER STOCK]\n${res.output || res.error}`);
+  loadLaunchers();
+}
+
+// ---------------- LIVE TERMINAL ----------------
+async function quickAdb(cmd) {
+  document.getElementById("termInput").value = cmd;
+  await sendTermCmd();
+}
+
+async function sendTermCmd() {
+  const inp = document.getElementById("termInput");
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  inp.value = "";
+  logTerm(`$ adb ${cmd}`);
+  const res = await api("/api/adb/exec", { method: "POST", body: JSON.stringify({ cmd }) });
+  logTerm(res.output || res.error || "[OK]");
+}
+
+init();
+</script>
+</body>
+</html>
