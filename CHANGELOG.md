@@ -1,0 +1,51 @@
+# Changelog — TV Optimizer & TV Optimizer Studio
+
+## [v3.3.1] - 2026-12-28
+### Fixed / Corregido
+- **Fix definitivo del botón `CH LIST` en Xiaomi (`MiTV-MSSP2`):** `com.mitv.tvhome.michannel` y `com.xiaomi.mitv.tvmanager` han sido retirados del perfil de limpieza Xiaomi y añadidos al **Hard-Lock** del servidor para impedir su desactivación accidental.
+- **Botón de recuperación en 1 clic (`🔧 Reparar CH LIST y Power`):** nuevo botón en la pestaña 1 (y endpoint `POST /api/diagnostics/fix_xiaomi`) que reactiva automáticamente toda la cadena crítica de mando, `CH LIST` y encendido en reposo de Xiaomi.
+
+---
+
+## [v3.3] - 2026-12-28
+### Added / Añadido
+- **Interfaz 100 % bilingüe (Español / English):** selector instantáneo `ES / EN` en la cabecera de Studio, incluyendo toda la pestaña **5. Ayuda / Help**.
+- **Personalización interactiva por arrastre (Drag & Drop):**
+  - Arrastrar el reloj directamente en la vista previa 16:9 a las zonas Izquierda, Centro o Derecha.
+  - Clic directo en el mensaje de bienvenida / subtítulo en la vista previa para editarlo.
+  - Arrastrar las tarjetas de aplicaciones en la vista previa para reordenarlas y botón `×` para quitarlas.
+  - Selector de formato de reloj (`Automático`, `24 h`, `12 h`, `Oculto`) y accesos rápidos (`Bluetooth`, `Sonido`, `Imagen`).
+- **Documentación y soporte de repositorio:** `README.md` bilingüe, `CHANGELOG.md`, `.gitignore` blindado para backups locales y formulario `.github/ISSUE_TEMPLATE/bug_report.yml`.
+
+### Fixed / Corregido
+- Sincronización completa de parámetros de `am start` entre `studio/server.py` v3.3 y `MainActivity.java` (`reload`, `stamp`, `clock`, `clockpos`, `dim`, `subtitle`, `quick`, `apps`, `gradient`, `wallpaper`).
+
+---
+
+## [v3.2] - 2026-12-28
+### Added / Añadido
+- Botones **📋 Copiar lista** y **⬇️ Exportar .txt** en el Explorador de todos los paquetes.
+- Notificaciones flotantes (*toasts*) no bloqueantes y soporte de historial (`↑`/`↓`) en la terminal ADB.
+- Control de oscurecimiento de fondo (`dim`) con vista previa en vivo sin alterar el JPG exportado.
+
+### Fixed / Corregido
+- **Paquetes críticos ya desactivados:** ahora muestran el botón rojo **🔓 Reactivar (Crítico)** en lugar de quedar bloqueados sin acción (detectado con `com.xiaomi.mitv.updateservice`).
+- **Hard-Lock ampliado con auditoría real de `MiTV-MSSP2`:** protegidos todos los *overlays* `.rro`, `com.android.shell`, `networkstack.*`, `wifi.resources*`, `packageinstaller`, `permissioncontroller`, `externalstorage`, `providers.media`, `webview`, `mitv.service`, `com.mediatek.tvinputservice.arbitratorservice` y `com.optimizer.tvhome`.
+
+---
+
+## [v3.1] - 2026-12-28
+### Added / Añadido
+- **Monitor de Memoria RAM en Vivo** en cabecera, pestaña de personalización (guía de resolución según RAM libre) y pestaña de Debloat (`RAM actual`, `referencia`, `ganancia neta`, `último cambio`) con `am force-stop` automático al desactivar.
+- **Terminal ADB redimensionable** por arrastre vertical con memoria de altura y botón de colapsar/expandir.
+- **Pestaña de Ayuda integrada** y **Explorador de todos los paquetes** con búsqueda y filtros.
+- Previsualización 16:9 en vivo con los **14 degradados exactos** de `MainActivity.java`, reloj y tarjetas.
+
+---
+
+## [v3.0] - 2026-12-28
+### Fixed / Corregido (Blindaje Xiaomi / MediaTek)
+- **Fix definitivo del fallo de encendido en reposo (Power / STR) en Xiaomi:** eliminado por completo `pm uninstall` de la gestión de launchers y debloat; se usa `set-home-activity` manteniendo `com.google.android.tvlauncher` intacto y `pm disable-user` reversible.
+- **Fix del botón `CH LIST` en Xiaomi:** Hard-Lock sobre `com.mitv.tvhome.atv`, `com.mediatek.hotkey.dispatcher` y `com.mediatek.wwtv.tvcenter`.
+- **Parches en `MainActivity.java`:** autoarranque TDT diferido 3 s (`Handler.postDelayed`) y desactivado por defecto; `TvInputManager.TvInputCallback` para entradas HDMI en MediaTek; decodificación de fondos en **`RGB_565`** (mitad de RAM GPU).
+- **CI/CD en GitHub Actions:** workflow `build-optimizer.yml` corregido con Android SDK 34, ruta `out/optimizer.apk` y publicación automática en *Releases*.

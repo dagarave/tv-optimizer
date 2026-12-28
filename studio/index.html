@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TV Optimizer Studio v3.0</title>
+<title>TV Optimizer Studio v3.3.3</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -24,47 +24,58 @@
     background: var(--bg); color: var(--text); line-height: 1.45;
   }
   header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 22px; background: var(--card); border-bottom: 1px solid var(--border);
     position: sticky; top: 0; z-index: 20;
   }
-  .brand { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-  .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 99px; background: #1e3a5f; color: #93c5fd; font-weight: 600; }
+  .brand { font-size: 1.12rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 0.72rem; padding: 3px 9px; border-radius: 99px; background: #1e3a5f; color: #93c5fd; font-weight: 600; }
   .badge.ok { background: #14532d; color: #86efac; }
   .badge.warn { background: #78350f; color: #fde68a; }
   .badge.err { background: #7f1d1d; color: #fecaca; }
+
+  /* Language Toggle Pill */
+  .lang-switch {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 99px; padding: 2px; gap: 2px;
+  }
+  .lang-btn {
+    background: transparent; color: var(--muted); border: none; border-radius: 99px;
+    padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+  }
+  .lang-btn.active { background: var(--accent); color: #fff; }
 
   #versionBanner {
     display: none; background: #7f1d1d; color: #fff; padding: 12px 22px;
     font-weight: 600; text-align: center; border-bottom: 2px solid var(--danger);
   }
   .tabs {
-    display: flex; gap: 6px; padding: 12px 22px 0; border-bottom: 1px solid var(--border);
+    display: flex; gap: 6px; padding: 10px 22px 0; border-bottom: 1px solid var(--border);
     background: var(--bg); flex-wrap: wrap;
   }
   .tab-btn {
     background: transparent; color: var(--muted); border: none; border-bottom: 2px solid transparent;
-    padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    padding: 10px 15px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
   }
   .tab-btn.active { color: #fff; border-bottom-color: var(--accent); }
-  main { max-width: 1180px; margin: 0 auto; padding: 20px 22px 240px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 22px 250px; }
   .panel { display: none; }
   .panel.active { display: block; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 18px; margin-bottom: 16px;
   }
-  .card h3 { margin: 0 0 12px; font-size: 1rem; display: flex; align-items: center; justify-content: space-between; }
+  .card h3 { margin: 0 0 12px; font-size: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 4px; }
   input[type="text"], select {
-    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--bg); color: var(--text); font-size: 0.92rem;
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 0.9rem;
   }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   button {
     background: var(--accent); color: #fff; border: none; border-radius: 8px;
-    padding: 9px 15px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+    padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 0.86rem;
   }
   button:hover { filter: brightness(1.1); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -74,7 +85,7 @@
   button.danger { background: #dc2626; }
 
   .alert {
-    padding: 11px 14px; border-radius: 8px; font-size: 0.86rem; margin-bottom: 12px;
+    padding: 11px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px;
     border: 1px solid var(--border); background: var(--card2);
   }
   .alert.warn { border-color: #b45309; background: #2d1f0d; color: #fde68a; }
@@ -84,11 +95,12 @@
   /* Gradients */
   .grad-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 8px 0 14px; }
   .grad-swatch {
-    height: 36px; border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+    height: 36px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: transform .12s;
   }
+  .grad-swatch:hover { transform: scale(1.06); }
   .grad-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
 
-  /* Wallpaper Cropper */
+  /* Interactive 16:9 TV Preview & Cropper */
   .crop-stage {
     position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05080f;
     border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
@@ -96,41 +108,103 @@
   }
   .crop-stage:active { cursor: grabbing; }
   .crop-stage canvas { width: 100%; height: 100%; display: block; }
+
+  /* Drop zones shown while dragging clock */
+  .clock-drop-zones {
+    position: absolute; inset: 0; display: none; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; padding: 10px; z-index: 6; pointer-events: none;
+  }
+  .clock-drop-zones.active { display: grid; }
+  .clock-zone {
+    border: 2px dashed rgba(147, 197, 253, 0.45); border-radius: 10px;
+    background: rgba(59, 130, 246, 0.08);
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 12px;
+    font-size: 0.78rem; font-weight: 700; color: rgba(219, 234, 254, 0.85);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .clock-zone.hover {
+    border-color: #60a5fa; background: rgba(59, 130, 246, 0.28); color: #fff;
+  }
+
   .tv-overlay {
     position: absolute; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 5.5% 5%;
+    padding: 5% 5%;
     color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    z-index: 4;
   }
   .tv-overlay.hidden { display: none; }
-  .tv-top { display: flex; justify-content: space-between; align-items: flex-start; }
-  .tv-clock-wrap { display: flex; flex-direction: column; }
-  .tv-date { font-size: clamp(9px, 1.15vw, 13px); opacity: 0.72; font-weight: 400; text-transform: capitalize; }
-  .tv-time { font-size: clamp(26px, 4.4vw, 52px); font-weight: 600; line-height: 1.02; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-  .tv-sub { font-size: clamp(10px, 1.2vw, 14px); opacity: 0.92; margin-top: 2px; }
-  .tv-wifi {
-    width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.12);
-    display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0.85;
+  .tv-top { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; }
+  .tv-top.pos-center { justify-content: center; position: relative; }
+  .tv-top.pos-center .tv-clock-wrap { align-items: center; text-align: center; }
+  .tv-top.pos-center .tv-top-icons { position: absolute; right: 0; top: 0; }
+  .tv-top.pos-right { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .tv-top.pos-right .tv-clock-wrap { align-items: flex-end; text-align: right; order: 2; }
+  .tv-top.pos-right .tv-top-icons { order: 1; }
+
+  .tv-clock-wrap {
+    display: flex; flex-direction: column; pointer-events: auto; cursor: grab;
+    padding: 4px 8px; border-radius: 10px; border: 1px dashed transparent;
+    transition: border-color .15s, background .15s;
   }
-  .tv-rows { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .tv-clock-wrap:hover {
+    border-color: rgba(255,255,255,0.45); background: rgba(15, 23, 42, 0.28);
+  }
+  .tv-clock-wrap.dragging { opacity: 0.45; cursor: grabbing; }
+  .tv-date { font-size: clamp(9px, 1.12vw, 13px); opacity: 0.78; font-weight: 400; text-transform: capitalize; }
+  .tv-time { font-size: clamp(24px, 4.2vw, 50px); font-weight: 600; line-height: 1.02; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .tv-sub {
+    font-size: clamp(10px, 1.18vw, 14px); opacity: 0.94; margin-top: 3px;
+    cursor: text; border-bottom: 1px dotted rgba(255,255,255,0.35);
+  }
+  .tv-sub.placeholder { opacity: 0.55; font-style: italic; }
+
+  .tv-top-icons { display: flex; align-items: center; gap: 6px; }
+  .tv-ico {
+    width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.14);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; opacity: 0.9;
+  }
+
+  .tv-rows { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
   .tv-grid-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .tv-tile {
-    aspect-ratio: 16 / 9; border-radius: 7px;
-    background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.16);
+    position: relative; aspect-ratio: 16 / 9; border-radius: 7px;
+    background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.2);
     backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center;
     padding: 4px; text-align: center; overflow: hidden;
-    font-size: clamp(7px, 0.82vw, 10px); font-weight: 600; color: rgba(255,255,255,0.92);
+    font-size: clamp(7px, 0.8vw, 10px); font-weight: 600; color: rgba(255,255,255,0.95);
     line-height: 1.15;
   }
+  .tv-tile.app-draggable {
+    pointer-events: auto; cursor: grab; transition: transform .12s, border-color .12s, background .12s;
+  }
+  .tv-tile.app-draggable:hover {
+    background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.65); transform: translateY(-1px);
+  }
+  .tv-tile.app-draggable.drag-over {
+    border: 2px solid #60a5fa; background: rgba(59,130,246,0.35); transform: scale(1.06);
+  }
+  .tv-tile.app-draggable.dragging-tile { opacity: 0.38; }
+  .tv-tile .tile-rm {
+    position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: rgba(0,0,0,0.65); color: #fff; border: none; padding: 0; font-size: 9px;
+    line-height: 15px; cursor: pointer; display: none; align-items: center; justify-content: center;
+  }
+  .tv-tile.app-draggable:hover .tile-rm { display: flex; }
   .tv-tile.util { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.75); font-weight: 500; }
-  .tv-tile.focused { background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.55); transform: scale(1.04); }
+  .tv-tile.focused { background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.55); }
+
+  .hint-bar {
+    font-size: 0.78rem; color: #93c5fd; background: rgba(30, 58, 95, 0.32);
+    border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 8px; padding: 7px 10px; margin-top: 8px;
+  }
   .meter { font-size: 0.82rem; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
   .meter strong { color: var(--text); }
 
   /* Dropzone */
   .dropzone {
-    border: 2px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center;
+    border: 2px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center;
     cursor: pointer; background: var(--bg); transition: border-color .2s;
   }
   .dropzone:hover, .dropzone.drag { border-color: var(--accent); }
@@ -142,24 +216,86 @@
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 10px 12px; border-radius: 8px; background: var(--card2); border: 1px solid var(--border);
   }
+  .pkg-item.active-item {
+    border-color: #16a34a; background: rgba(20, 83, 45, 0.25);
+  }
   .pkg-meta { min-width: 0; }
   .pkg-name { font-weight: 600; font-size: 0.9rem; }
   .pkg-id { font-family: ui-monospace, monospace; font-size: 0.76rem; color: var(--muted); word-break: break-all; }
 
   /* App chips */
-  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; }
+  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; max-height: 225px; overflow-y: auto; }
   .app-chip {
-    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px;
-    background: var(--card2); border: 1px solid var(--border); cursor: pointer; font-size: 0.84rem;
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+    background: var(--card2); border: 1px solid var(--border); cursor: pointer; font-size: 0.83rem;
   }
   .app-chip input { margin: 0; }
 
-  /* Live Terminal */
+  /* RAM Meter & Progress Bar */
+  .ram-card {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;
+    margin-bottom: 12px;
+  }
+  .ram-stat {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .ram-stat .k { font-size: 0.76rem; color: var(--muted); }
+  .ram-stat .v { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+  .ram-bar-wrap {
+    height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden;
+    border: 1px solid var(--border); margin: 8px 0 6px;
+  }
+  .ram-bar-fill {
+    height: 100%; width: 0%; background: var(--accent2); transition: width .35s ease, background .35s ease;
+  }
+  .ram-bar-fill.medium { background: var(--warn); }
+  .ram-bar-fill.low { background: var(--danger); }
+
+  /* Help Guide */
+  .help-step {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .help-step h4 { margin: 0 0 6px; font-size: 0.96rem; color: #93c5fd; }
+  .help-step p, .help-step li { font-size: 0.86rem; color: var(--text); }
+  .help-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+  .help-table th, .help-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  .help-table th { background: var(--bg); color: var(--muted); }
+
+  /* Toast Notifications */
+  .toast-stack {
+    position: fixed; top: 68px; right: 20px; z-index: 90;
+    display: flex; flex-direction: column; gap: 8px; max-width: 390px; pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto; padding: 11px 15px; border-radius: 10px;
+    background: #131c2e; border: 1px solid var(--border); color: var(--text);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45); font-size: 0.85rem; font-weight: 500;
+    animation: toastIn .18s ease-out;
+  }
+  .toast.ok { border-color: #16a34a; background: #0f291a; color: #dcfce7; }
+  .toast.warn { border-color: #d97706; background: #2d1f0d; color: #fef3c7; }
+  .toast.err { border-color: #dc2626; background: #2c1215; color: #fee2e2; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Live Terminal (Resizable) */
   .terminal {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 205px;
+    position: fixed; left: 0; right: 0; bottom: 0; height: 210px;
+    min-height: 74px; max-height: 78vh;
     background: #060910; border-top: 1px solid var(--border);
     display: flex; flex-direction: column; z-index: 30;
   }
+  .term-resizer {
+    height: 9px; cursor: ns-resize; background: #0d1320;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; touch-action: none; border-bottom: 1px solid #1b2538;
+  }
+  .term-resizer:hover, .term-resizer.dragging { background: #1e3a5f; }
+  .term-resizer::after {
+    content: ""; width: 48px; height: 3px; border-radius: 99px; background: #4b5e7c;
+  }
+  .term-resizer:hover::after, .term-resizer.dragging::after { background: #93c5fd; }
   .term-head {
     display: flex; align-items: center; justify-content: space-between; padding: 6px 14px;
     background: #0d1320; border-bottom: 1px solid var(--border); font-size: 0.8rem;
@@ -180,23 +316,31 @@
 </head>
 <body>
 
+<div class="toast-stack" id="toastStack"></div>
 <div id="versionBanner"></div>
 
 <header>
   <div class="brand">
-    📺 TV Optimizer Studio <span class="badge">v3.0 Blindado</span>
+    📺 TV Optimizer Studio <span class="badge" data-i18n="verBadge">v3.3.3 Blindado</span>
   </div>
   <div class="row">
-    <span id="connStatus" class="badge warn">Desconectado</span>
-    <span id="adbBadge" class="badge">ADB: comprobando...</span>
+    <span id="ramHeaderBadge" class="badge" style="cursor:pointer; display:none;" onclick="refreshRam(true)">🧠 RAM: --</span>
+    <span id="connStatus" class="badge warn" data-i18n="disconnected">Desconectado</span>
+    <span id="adbBadge" class="badge">ADB: ...</span>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button class="lang-btn active" id="langBtnEs" onclick="setLang('es')">🇪🇸 ES</button>
+      <button class="lang-btn" id="langBtnEn" onclick="setLang('en')">🇬🇧 EN</button>
+    </div>
+    <button class="sec" style="padding:4px 10px; font-size:0.78rem;" onclick="openHelpTab()" data-i18n="helpBtn">❓ Ayuda</button>
   </div>
 </header>
 
 <div class="tabs">
-  <button class="tab-btn active" onclick="showTab('tab-conn', this)">1. Conexión y Backup</button>
-  <button class="tab-btn" onclick="showTab('tab-opt', this)">2. Personalizar Optimizer</button>
-  <button class="tab-btn" onclick="showTab('tab-debloat', this)">3. Debloat y Modo Mitades</button>
-  <button class="tab-btn" onclick="showTab('tab-launchers', this)">4. Launchers (Seguro)</button>
+  <button class="tab-btn active" id="btn-tab-conn" onclick="showTab('tab-conn', this)" data-i18n="tab1">1. Conexión y Backup</button>
+  <button class="tab-btn" id="btn-tab-opt" onclick="showTab('tab-opt', this)" data-i18n="tab2">2. Personalizar Optimizer</button>
+  <button class="tab-btn" id="btn-tab-debloat" onclick="showTab('tab-debloat', this)" data-i18n="tab3">3. Debloat y RAM</button>
+  <button class="tab-btn" id="btn-tab-launchers" onclick="showTab('tab-launchers', this)" data-i18n="tab4">4. Launchers (Seguro)</button>
+  <button class="tab-btn" id="btn-tab-help" onclick="showTab('tab-help', this)" data-i18n="tab5">5. ❓ Ayuda</button>
 </div>
 
 <main>
@@ -204,128 +348,203 @@
   <section id="tab-conn" class="panel active">
     <div class="grid">
       <div class="card">
-        <h3>Conectar televisor por Wi-Fi (ADB)</h3>
-        <label for="tvIp">Dirección IP de tu TV (puerto :5555 automático si se omite)</label>
+        <h3 data-i18n="connTitle">Conectar televisor por Wi-Fi (ADB)</h3>
+        <label for="tvIp" data-i18n="tvIpLabel">Dirección IP de tu TV (puerto :5555 automático si se omite)</label>
         <div class="row">
           <input type="text" id="tvIp" placeholder="192.168.1.50" style="flex:1" />
-          <button id="btnConnect" onclick="connectTV()">Conectar</button>
+          <button id="btnConnect" onclick="connectTV()" data-i18n="btnConnect">Conectar</button>
         </div>
         <div id="connectAlert" style="margin-top:12px;"></div>
         <div id="deviceCard" style="display:none; margin-top:12px;" class="alert ok"></div>
       </div>
 
       <div class="card">
-        <h3>Copia de seguridad y Restauración</h3>
-        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">
-          Guarda el estado exacto de tus paquetes y launcher antes de limpiar. Todos los cambios usan <code>pm disable-user</code> (100 % reversible).
+        <h3 data-i18n="backupTitle">Copia de seguridad y Restauración</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;" data-i18n="backupDesc">
+          Guarda el estado exacto de tus paquetes y launcher antes de limpiar. Todos los cambios usan pm disable-user (100 % reversible).
         </p>
         <div class="row" style="margin-bottom:12px;">
-          <button class="ok" onclick="createBackup()">💾 Crear Backup ahora</button>
-          <button class="sec" onclick="runXiaomiDiag()">🩺 Diagnóstico rápido Xiaomi / Power</button>
+          <button class="ok" onclick="createBackup()" data-i18n="btnCreateBackup">💾 Crear Backup ahora</button>
+          <button class="sec" onclick="runXiaomiDiag()" data-i18n="btnXiaomiDiag">🩺 Diagnóstico rápido Xiaomi / Power</button>
+          <button class="warn" onclick="fixXiaomiChList()" data-i18n="btnFixChList">🔧 Reparar CH LIST y Power</button>
         </div>
         <div id="diagBox"></div>
         <div id="backupList" class="pkg-list"></div>
       </div>
     </div>
+
+    <div class="card">
+      <h3>
+        <span data-i18n="debugCardTitle">🛠️ Utilidades de Depuración y Estado del TV (Multimarca)</span>
+        <span class="row">
+          <button class="ok" id="btnCopySnapshot" style="padding:6px 11px; font-size:0.8rem;" onclick="captureDebugSnapshot()" data-i18n="btnSnapshot">📸 Capturar y Copiar Snapshot</button>
+          <button class="sec" style="padding:6px 11px; font-size:0.8rem;" onclick="clearLogcat()" data-i18n="btnClearLogcat">🧹 Limpiar Logcat</button>
+          <button class="sec" id="btnCaptureLogcat" style="padding:6px 11px; font-size:0.8rem;" onclick="captureLogcat()" data-i18n="btnCaptureLogcat">📡 Capturar y Copiar Logcat</button>
+          <select id="logcatMode" style="width:auto; padding:5px 8px; font-size:0.78rem;">
+            <option value="relevant" data-i18n="logModeRel">Logcat: Relevante (teclas/power/cast)</option>
+            <option value="raw" data-i18n="logModeRaw">Logcat: Completo (últimas 140 líneas)</option>
+          </select>
+        </span>
+      </h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-top:0;" data-i18n="debugCardDesc">
+        Usa <strong>Capturar y Copiar Snapshot</strong> en cualquier momento para obtener un informe exacto (RAM, launcher activo, permisos de TV Optimizer, Chromecast y paquetes desactivados) listo para pegar o reportar. Si falla un botón del mando, pulsa <em>Limpiar Logcat</em>, pulsa el botón del mando 2 veces y pulsa <em>Capturar y Copiar Logcat</em>.
+      </p>
+      <pre id="debugOutputPre" style="display:none; max-height:220px; overflow:auto; background:#060910; border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-family:ui-monospace,Consolas,monospace; font-size:0.77rem; color:#cbd5e1; white-space:pre-wrap; margin:0;"></pre>
+    </div>
   </section>
 
-  <!-- TAB 2: CUSTOMIZE OPTIMIZER -->
+  <!-- TAB 2: CUSTOMIZE OPTIMIZER (INTERACTIVE DRAG & DROP) -->
   <section id="tab-opt" class="panel">
     <div class="grid">
       <div class="card">
-        <h3>Fondo de pantalla (Recorte exacto a la resolución de tu TV)</h3>
-        <div class="alert" id="resCapNote">
-          Conecta tu TV para leer su resolución real (<code>wm size</code>). Nunca se subirá una imagen mayor a la resolución de la interfaz del televisor.
+        <h3 data-i18n="previewTitle">Previsualización interactiva y Fondo 16:9</h3>
+        <div class="alert" id="resCapNote" data-i18n="resCapDefault">
+          Conecta tu TV para leer su resolución real (wm size). Nunca se subirá una imagen mayor a la resolución de la interfaz del televisor.
+        </div>
+        <div class="alert" id="ramWallpaperAdvice" data-i18n="ramAdviceDefault">
+          🧠 Memoria libre del TV: Conecta tu TV para ver cuánta RAM te queda y saber si te conviene degradado, 540p, 720p o 1080p.
         </div>
         <div class="row" style="margin-bottom:10px;">
           <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="loadBgImage(this)" />
-          <button class="sec" onclick="document.getElementById('bgFile').click()">🖼️ Elegir foto</button>
+          <button class="sec" onclick="document.getElementById('bgFile').click()" data-i18n="btnPickPhoto">🖼️ Elegir foto</button>
           <select id="bgResMode" style="width:auto; flex:1;" onchange="updateCropPreview()">
-            <option value="native">Nativa UI del TV (máx. 1920×1080)</option>
-            <option value="720p">Eco 720p (1280×720 · mitad de RAM GPU)</option>
-            <option value="540p">Ultra-Lite 540p (960×540 · TVs 1 GB RAM)</option>
+            <option value="native" data-i18n="resNative">Nativa UI del TV (máx. 1920×1080)</option>
+            <option value="720p" data-i18n="res720">Eco 720p (1280×720 · mitad de RAM GPU)</option>
+            <option value="540p" data-i18n="res540">Ultra-Lite 540p (960×540 · TVs 1 GB RAM)</option>
           </select>
         </div>
 
         <div class="crop-stage" id="cropStage">
           <canvas id="cropCanvas" width="1280" height="720"></canvas>
+          <div class="clock-drop-zones" id="clockDropZones">
+            <div class="clock-zone" id="czLeft" data-pos="left" data-i18n="zoneLeft">⬅ Izquierda</div>
+            <div class="clock-zone" id="czCenter" data-pos="center" data-i18n="zoneCenter">⬆ Centro</div>
+            <div class="clock-zone" id="czRight" data-pos="right" data-i18n="zoneRight">Derecha ➡</div>
+          </div>
           <div class="tv-overlay" id="tvPreviewOverlay">
-            <div class="tv-top">
-              <div class="tv-clock-wrap">
+            <div class="tv-top" id="tvTopRow">
+              <div class="tv-clock-wrap" id="tvClockWrap" draggable="true">
                 <div class="tv-date" id="prevDate">lunes, 28 de diciembre</div>
                 <div class="tv-time" id="prevTime">12:00</div>
-                <div class="tv-sub" id="prevSubtitle" style="display:none;"></div>
+                <div class="tv-sub" id="prevSubtitle" onclick="focusSubtitleInput()"></div>
               </div>
-              <div class="tv-wifi" title="Wi-Fi">📶</div>
+              <div class="tv-top-icons">
+                <span id="prevQuickIcons" style="display:inline-flex; gap:5px;"></span>
+                <div class="tv-ico" title="Wi-Fi">📶</div>
+              </div>
             </div>
             <div class="tv-rows">
               <div class="tv-grid-row" id="prevAppsRow"></div>
               <div class="tv-grid-row" id="prevUtilsRow">
                 <div class="tv-tile util">HDMI 1</div>
                 <div class="tv-tile util">HDMI 2</div>
-                <div class="tv-tile util">⚙ Ajustes</div>
-                <div class="tv-tile util">+ Añadir</div>
+                <div class="tv-tile util" data-i18n="tileSettings">⚙ Ajustes</div>
+                <div class="tv-tile util" data-i18n="tileAdd">+ Añadir</div>
               </div>
             </div>
           </div>
         </div>
+
+        <div class="hint-bar" data-i18n="dragHint">
+          💡 Interactivo: arrastra el reloj (izq/centro/der), haz clic en el mensaje de bienvenida para editarlo, arrastra las apps para cambiar su orden o arrastra el fondo para encuadrar tu foto.
+        </div>
+
         <div class="row" style="margin-top:8px; justify-content:space-between;">
           <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-size:0.8rem;">
             <input type="checkbox" id="togglePreviewOverlay" checked onchange="updateTvOverlay()" />
-            Mostrar reloj y apps en la previsualización
+            <span data-i18n="showOverlayLbl">Mostrar reloj y apps en la previsualización</span>
           </label>
           <span id="activeGradLabel" style="font-size:0.8rem; color:var(--muted);">Fondo: Dusk (#1)</span>
         </div>
 
         <div class="row" style="margin-top:10px;">
-          <label style="margin:0; width:60px;">Zoom</label>
+          <label style="margin:0; width:56px;" data-i18n="zoomLbl">Zoom</label>
           <input type="range" id="bgZoom" min="1" max="3" step="0.02" value="1" style="flex:1" oninput="updateCropPreview()" />
-          <label style="margin:0; width:70px;">Calidad</label>
-          <input type="range" id="bgQual" min="50" max="92" step="2" value="82" style="width:110px" oninput="updateCropPreview()" />
+          <label style="margin:0; width:62px;" data-i18n="qualLbl">Calidad</label>
+          <input type="range" id="bgQual" min="50" max="92" step="2" value="82" style="width:90px" oninput="updateCropPreview()" />
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <label style="margin:0; width:150px;"><span data-i18n="dimLbl">Oscurecer foto</span> (<span id="dimValLbl">35</span>%)</label>
+          <input type="range" id="optDim" min="0" max="80" step="5" value="35" style="flex:1" oninput="document.getElementById('dimValLbl').textContent=this.value; drawCropCanvas();" />
         </div>
         <div class="meter" id="bgMeter">
-          <span>Salida: <strong id="mRes">1280×720</strong></span>
-          <span>Archivo: <strong id="mSize">0 KB</strong></span>
-          <span>RAM GPU estimada: <strong id="mGpu">3.5 MB</strong></span>
+          <span><span data-i18n="mOutLbl">Salida:</span> <strong id="mRes">1280×720</strong></span>
+          <span><span data-i18n="mFileLbl">Archivo:</span> <strong id="mSize">0 KB</strong></span>
+          <span><span data-i18n="mGpuLbl">RAM GPU:</span> <strong id="mGpu">1.76 MB</strong></span>
         </div>
         <div class="row" style="margin-top:12px;">
-          <button class="ok" id="btnUploadBg" onclick="uploadWallpaper()" disabled>⬆️ Subir fondo recortado a la TV</button>
-          <button class="sec" onclick="clearWallpaper()">Usar degradado</button>
+          <button class="ok" id="btnUploadBg" onclick="uploadWallpaper()" disabled data-i18n="btnUploadBg">⬆️ Subir fondo recortado a la TV</button>
+          <button class="sec" onclick="clearWallpaper()" data-i18n="btnUseGrad">Usar degradado</button>
         </div>
 
-        <label style="margin-top:16px;">O elige uno de los 14 degradados ligeros (0 MB de imagen)</label>
+        <label style="margin-top:14px;" data-i18n="gradPickerLbl">O elige uno de los 14 degradados ligeros (0 MB de imagen)</label>
         <div class="grad-grid" id="gradGrid"></div>
       </div>
 
       <div class="card">
-        <h3>Ajustes y Apps reales de tu TV</h3>
-        <label for="optSubtitle">Subtítulo / Saludo (espacios y acentos protegidos)</label>
-        <input type="text" id="optSubtitle" placeholder="Ej: Salón · Buenas tardes" oninput="updateTvOverlay()" />
+        <h3 data-i18n="optSettingsTitle">Reloj, Bienvenida y Apps de tu TV</h3>
+
+        <label for="optSubtitle" data-i18n="welcomeLbl">💬 Mensaje de bienvenida / Subtítulo (espacios y acentos protegidos)</label>
+        <div class="row">
+          <input type="text" id="optSubtitle" data-i18n-ph="welcomePh" placeholder="Ej: Bienvenidos · Salón" style="flex:1;" oninput="updateTvOverlay()" />
+          <button class="sec" style="padding:8px 11px;" onclick="document.getElementById('optSubtitle').value=''; updateTvOverlay();" title="Borrar / Clear">✕</button>
+        </div>
 
         <div class="row" style="margin-top:12px;">
-          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
-            <input type="checkbox" id="optClock" checked onchange="updateTvOverlay()" /> Mostrar reloj
+          <div style="flex:1; min-width:140px;">
+            <label for="optClockMode" style="margin-top:0;" data-i18n="clockModeLbl">🕒 Reloj</label>
+            <select id="optClockMode" onchange="updateTvOverlay()">
+              <option value="auto" data-i18n="clockAuto">Automático (sistema)</option>
+              <option value="24" data-i18n="clock24">Formato 24 horas</option>
+              <option value="12" data-i18n="clock12">Formato 12 horas</option>
+              <option value="0" data-i18n="clockOff">Oculto</option>
+            </select>
+          </div>
+          <div style="flex:1; min-width:140px;">
+            <label for="optClockPos" style="margin-top:0;" data-i18n="clockPosLbl">📍 Posición (o arrástralo)</label>
+            <select id="optClockPos" onchange="updateTvOverlay()">
+              <option value="left" data-i18n="posLeft">Izquierda</option>
+              <option value="center" data-i18n="posCenter">Centro</option>
+              <option value="right" data-i18n="posRight">Derecha</option>
+            </select>
+          </div>
+        </div>
+
+        <label style="margin-top:12px;" data-i18n="quickLbl">Accesos rápidos arriba a la derecha</label>
+        <div class="row">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="quick-cb" value="bluetooth" onchange="updateTvOverlay()" /> Bluetooth
           </label>
-          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;" title="Mantener desactivado en Xiaomi/MediaTek para evitar conflictos de reposo y CH LIST">
-            <input type="checkbox" id="optAutoTv" /> Autoarranque TDT (desactivado por defecto en Xiaomi)
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="quick-cb" value="sound" onchange="updateTvOverlay()" /> <span data-i18n="quickSound">Sonido</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="quick-cb" value="picture" onchange="updateTvOverlay()" /> <span data-i18n="quickPicture">Imagen</span>
+          </label>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="optAutoTv" />
+            <span data-i18n="autoTvLbl">Autoarranque TDT al encender (desactivado por defecto en Xiaomi)</span>
           </label>
         </div>
 
         <label style="margin-top:14px;">
-          Apps instaladas reales en tu TV
-          <button class="sec" style="padding:3px 9px; font-size:0.75rem; margin-left:8px;" onclick="loadTvApps()">🔄 Sincronizar</button>
+          <span data-i18n="tvAppsLbl">Apps instaladas reales en tu TV (arrástralas en la vista previa para ordenar)</span>
+          <button class="sec" style="padding:3px 9px; font-size:0.75rem; margin-left:8px;" onclick="loadTvApps()" data-i18n="btnSync">🔄 Sincronizar</button>
         </label>
         <div id="tvAppsGrid" class="app-grid">
-          <div style="color:var(--muted); font-size:0.84rem;">Conecta la TV para listar sus apps reales...</div>
+          <div style="color:var(--muted); font-size:0.84rem;" data-i18n="connectAppsPrompt">Conecta la TV para listar sus apps reales...</div>
         </div>
 
         <div class="row" style="margin-top:14px;">
-          <button class="ok" onclick="applyOptimizer()">🚀 Aplicar todo en la TV ahora</button>
+          <button class="ok" onclick="applyOptimizer()" data-i18n="btnApplyAll">🚀 Aplicar todo en la TV ahora</button>
         </div>
 
-        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
-        <h3>Instalar / Actualizar optimizer.apk</h3>
-        <div class="dropzone" id="apkDrop" onclick="document.getElementById('apkInput').click()">
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+        <h3 data-i18n="apkTitle">Instalar / Actualizar optimizer.apk</h3>
+        <div class="dropzone" id="apkDrop" onclick="document.getElementById('apkInput').click()" data-i18n-html="apkDropHtml">
           📦 Arrastra aquí <strong>optimizer.apk</strong> o haz clic para seleccionarlo<br/>
           <small style="color:var(--muted);">Recuperación automática de <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code> + permiso de almacenamiento</small>
         </div>
@@ -334,95 +553,631 @@
     </div>
   </section>
 
-  <!-- TAB 3: DEBLOAT & BISECT -->
+  <!-- TAB 3: DEBLOAT & RAM -->
   <section id="tab-debloat" class="panel">
     <div id="noBackupWarn" class="alert warn" style="display:none;">
-      ⚠ Aún no tienes ningún backup guardado. <button class="ok" style="margin-left:8px; padding:5px 10px;" onclick="createBackup()">Crear Backup ahora</button>
+      <span data-i18n="noBackupTxt">⚠ Aún no tienes ningún backup guardado.</span>
+      <button class="ok" style="margin-left:8px; padding:5px 10px;" onclick="createBackup()" data-i18n="btnCreateBackupShort">Crear Backup ahora</button>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span data-i18n="ramMonTitle">🧠 Monitor de Memoria RAM en Vivo (Ganancia por limpieza)</span>
+        <span class="row">
+          <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="refreshRam(true)" data-i18n="btnMeasureRam">🔄 Medir RAM ahora</button>
+          <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="resetRamBaseline()" data-i18n="btnResetRef">📍 Fijar referencia (0 MB)</button>
+        </span>
+      </h3>
+      <div class="ram-card">
+        <div class="ram-stat">
+          <div class="k" data-i18n="ramCurLbl">RAM libre actual</div>
+          <div class="v" id="ramCurVal">-- MB</div>
+        </div>
+        <div class="ram-stat">
+          <div class="k" data-i18n="ramBaseLbl">RAM referencia (inicio)</div>
+          <div class="v" id="ramBaseVal">-- MB</div>
+        </div>
+        <div class="ram-stat">
+          <div class="k" data-i18n="ramDeltaLbl">Ganancia neta sesión</div>
+          <div class="v" id="ramDeltaVal">0 MB</div>
+        </div>
+        <div class="ram-stat">
+          <div class="k" data-i18n="ramStepLbl">Último cambio</div>
+          <div class="v" id="ramLastStep">--</div>
+        </div>
+      </div>
+      <div class="ram-bar-wrap"><div class="ram-bar-fill" id="ramBarFill"></div></div>
+      <div style="font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span id="ramDetailText" data-i18n="ramConnectFirst">Conecta tu TV para medir la memoria disponible.</span>
+        <span data-i18n="ramForceStopNote">Al desactivar un paquete se detiene su proceso (force-stop) para ver la ganancia al instante.</span>
+      </div>
     </div>
 
     <div class="grid">
       <div class="card">
         <h3>
-          Limpieza segura (Hard-Lock activo)
+          <span data-i18n="safeCleanTitle">Limpieza segura (Hard-Lock activo)</span>
           <select id="profileSelect" style="width:auto;" onchange="renderDebloatList()">
-            <option value="universal">Perfil Universal</option>
-            <option value="xiaomi">Perfil Xiaomi (Seguro)</option>
-            <option value="sony">Perfil Sony</option>
-            <option value="tcl">Perfil TCL</option>
-            <option value="philips">Perfil Philips</option>
-            <option value="hisense">Perfil Hisense</option>
+            <option value="universal" data-i18n="profUniv">Perfil Universal</option>
+            <option value="xiaomi" data-i18n="profXiaomi">Perfil Xiaomi (Seguro)</option>
+            <option value="sony" data-i18n="profSony">Perfil Sony</option>
+            <option value="tcl" data-i18n="profTcl">Perfil TCL</option>
+            <option value="philips" data-i18n="profPhilips">Perfil Philips</option>
+            <option value="hisense" data-i18n="profHisense">Perfil Hisense</option>
           </select>
         </h3>
         <div class="row" style="margin-bottom:12px;">
-          <button class="sec" onclick="loadDebloatStatus()">🔄 Leer paquetes de la TV</button>
-          <button class="warn" onclick="applyProfileBatch('disable')">🧹 Desactivar seguros del perfil</button>
-          <button class="ok" onclick="applyProfileBatch('enable')">↩️ Restaurar todos los seguros</button>
+          <button class="sec" onclick="loadDebloatStatus()" data-i18n="btnReadPkgs">🔄 Leer paquetes de la TV</button>
+          <button class="warn" onclick="applyProfileBatch('disable')" data-i18n="btnBatchOff">🧹 Desactivar seguros del perfil</button>
+          <button class="ok" onclick="applyProfileBatch('enable')" data-i18n="btnBatchOn">↩️ Restaurar todos los seguros</button>
         </div>
         <div id="debloatList" class="pkg-list"></div>
       </div>
 
       <div class="card">
-        <h3>🔍 Aislador de fallos por mitades (Búsqueda binaria)</h3>
-        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+        <h3 data-i18n="bisectTitle">🔍 Aislador de fallos por mitades (Búsqueda binaria)</h3>
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;" data-i18n="bisectDesc">
           Si notas un fallo tras limpiar (por ejemplo, botón Power o CH LIST), divide los paquetes desactivados en dos mitades para encontrar el culpable exacto en 3–4 pasos.
         </p>
         <div class="row" style="margin-bottom:10px;">
-          <button onclick="bisectStart()">1. Cargar paquetes desactivados</button>
-          <button class="sec" onclick="bisectRestoreAll()">↩️ Reactivar todos</button>
+          <button onclick="bisectStart()" data-i18n="btnBisectLoad">1. Cargar paquetes desactivados</button>
+          <button class="sec" onclick="bisectRestoreAll()" data-i18n="btnBisectAll">↩️ Reactivar todos</button>
         </div>
-        <div id="bisectBox" class="alert">Pulsa <strong>Cargar paquetes desactivados</strong> para iniciar.</div>
+        <div id="bisectBox" class="alert" data-i18n="bisectIdle">Pulsa Cargar paquetes desactivados para iniciar.</div>
         <div id="bisectControls" style="display:none;" class="row">
-          <button class="warn" onclick="bisectTestHalf('A')">Probar Mitad A (desactiva A, activa B)</button>
-          <button class="warn" onclick="bisectTestHalf('B')">Probar Mitad B (desactiva B, activa A)</button>
-          <button class="danger" onclick="bisectNarrow('fail')">❌ En esta mitad FALLA</button>
-          <button class="ok" onclick="bisectNarrow('ok')">✅ En esta mitad FUNCIONA</button>
+          <button class="warn" onclick="bisectTestHalf('A')" data-i18n="btnHalfA">Probar Mitad A</button>
+          <button class="warn" onclick="bisectTestHalf('B')" data-i18n="btnHalfB">Probar Mitad B</button>
+          <button class="danger" onclick="bisectNarrow('fail')" data-i18n="btnHalfFail">❌ En esta mitad FALLA</button>
+          <button class="ok" onclick="bisectNarrow('ok')" data-i18n="btnHalfOk">✅ En esta mitad FUNCIONA</button>
         </div>
 
         <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
-        <h3>🔒 Paquetes blindados en tu TV (Intocables)</h3>
+        <h3 data-i18n="lockedTitle">🔒 Paquetes blindados en tu TV (Intocables)</h3>
         <div id="lockedList" class="pkg-list" style="max-height:170px;"></div>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span data-i18n="explorerTitle">🔎 Explorador de todos los paquetes del TV (Pruebas seguras con Hard-Lock)</span>
+        <span class="row">
+          <button class="sec" id="btnCopyPkgs" style="padding:5px 10px; font-size:0.78rem;" onclick="copyPackagesList()" data-i18n="btnCopyList">📋 Copiar lista</button>
+          <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="exportPackagesTxt()" data-i18n="btnExportTxt">⬇️ Exportar .txt</button>
+          <button class="sec" style="padding:5px 10px; font-size:0.78rem;" onclick="loadAllPackages()" data-i18n="btnLoadAll">🔄 Cargar lista completa</button>
+        </span>
+      </h3>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="pkgSearchInput" data-i18n-ph="pkgSearchPh" placeholder="Filtrar por nombre (ej: xiaomi, miui, google, mediatek, demo...)" style="flex:1;" oninput="renderAllPackages()" />
+        <select id="pkgFilterMode" style="width:auto;" onchange="renderAllPackages()">
+          <option value="all" data-i18n="fAll">Todos</option>
+          <option value="enabled" data-i18n="fEnabled">Solo activos</option>
+          <option value="disabled" data-i18n="fDisabled">Solo desactivados</option>
+          <option value="safe" data-i18n="fSafe">Solo desactivables (sin blindados)</option>
+        </select>
+      </div>
+      <div id="allPkgCount" style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;" data-i18n="explorerPrompt">
+        Pulsa Cargar lista completa para explorar paquetes adicionales y medir cuánta RAM libera cada uno.
+      </div>
+      <div id="allPackagesList" class="pkg-list" style="max-height:280px;"></div>
     </div>
   </section>
 
   <!-- TAB 4: LAUNCHERS -->
   <section id="tab-launchers" class="panel">
     <div class="card">
-      <h3>Gestión segura de Launchers</h3>
-      <div class="alert ok">
-        <strong>Regla blindada v3.0 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.
+      <h3 data-i18n="launchersTitle">Gestión segura de Launchers</h3>
+      <div class="alert ok" data-i18n-html="launchersRuleHtml">
+        <strong>Regla blindada v3.3.3 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.
       </div>
       <div class="row" style="margin-bottom:14px;">
-        <button class="sec" onclick="loadLaunchers()">🔄 Actualizar estado</button>
-        <button class="ok" onclick="restoreStockLauncher()">↩️ Restaurar Launcher original de Google</button>
+        <button class="sec" onclick="loadLaunchers()" data-i18n="btnRefreshLaunchers">🔄 Actualizar estado</button>
+        <button class="ok" onclick="restoreStockLauncher()" data-i18n="btnRestoreStock">↩️ Restaurar Launcher original de Google</button>
       </div>
+      <div id="launcherStatusBox" style="margin-bottom:10px;"></div>
       <div id="launchersList" class="pkg-list"></div>
     </div>
   </section>
+
+  <!-- TAB 5: BILINGUAL HELP GUIDE -->
+  <section id="tab-help" class="panel">
+    <div class="card" id="helpContent"></div>
+  </section>
 </main>
 
-<!-- LIVE ADB TERMINAL -->
-<div class="terminal">
+<!-- LIVE ADB TERMINAL (RESIZABLE) -->
+<div class="terminal" id="terminalPane">
+  <div class="term-resizer" id="termResizer"></div>
   <div class="term-head">
-    <div>💻 Terminal ADB en Vivo</div>
+    <div><span data-i18n="termTitle">💻 Terminal ADB en Vivo</span> <span style="color:var(--muted); font-size:0.74rem;" data-i18n="termDragHint">(arrastra el borde superior para ajustar altura)</span></div>
     <div class="row">
       <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('devices')">devices</button>
       <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('shell wm size')">wm size</button>
-      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('shell pm list packages -d')">desactivados</button>
-      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="copyTerm()">Copiar</button>
-      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="clearTerm()">Limpiar</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="quickAdb('shell pm list packages -d')" data-i18n="termBtnDis">desactivados</button>
+      <button class="sec" id="btnCopyTerm" style="padding:2px 8px; font-size:0.74rem;" onclick="copyTerm()" data-i18n="termBtnCopy">📋 Copiar</button>
+      <button class="sec" style="padding:2px 8px; font-size:0.74rem;" onclick="clearTerm()" data-i18n="termBtnClear">Limpiar</button>
+      <button class="sec" id="btnToggleTerm" style="padding:2px 8px; font-size:0.74rem;" onclick="toggleTerminalSize()">⇕</button>
     </div>
   </div>
-  <pre class="term-out" id="termOut">TV Optimizer Studio v3.0 listo.</pre>
+  <pre class="term-out" id="termOut">TV Optimizer Studio v3.3.3 listo.</pre>
   <div class="term-in">
     <span>adb &gt;</span>
-    <input id="termInput" type="text" placeholder="Escribe un comando ADB (ej: shell pm list packages -d) y pulsa Enter..." onkeydown="if(event.key==='Enter') sendTermCmd()" />
+    <input id="termInput" type="text" data-i18n-ph="termPh" placeholder="Escribe un comando ADB (↑/↓ historial) y pulsa Enter..." onkeydown="handleTermKey(event)" />
   </div>
 </div>
 
 <script>
-const FRONTEND_VERSION = "3.0.0";
-// Exact 14 gradients matching MainActivity.java WALLPAPERS[] & WALLPAPER_NAMES[]
+const FRONTEND_VERSION = "3.3.3";
+
+// ---------------- BILINGUAL I18N (ES / EN) ----------------
+let currentLang = localStorage.getItem("tvopt_lang") || "es";
+
+const I18N = {
+  es: {
+    verBadge: "v3.3.3 Blindado",
+    disconnected: "Desconectado",
+    connected: "Conectado",
+    authPending: "Autorización pendiente",
+    errorLbl: "Error",
+    helpBtn: "❓ Ayuda",
+    tab1: "1. Conexión y Backup",
+    tab2: "2. Personalizar Optimizer",
+    tab3: "3. Debloat y RAM",
+    tab4: "4. Launchers (Seguro)",
+    tab5: "5. ❓ Ayuda",
+    connTitle: "Conectar televisor por Wi-Fi (ADB)",
+    tvIpLabel: "Dirección IP de tu TV (puerto :5555 automático si se omite)",
+    btnConnect: "Conectar",
+    connectingTo: "Conectando con",
+    backupTitle: "Copia de seguridad y Restauración",
+    backupDesc: "Guarda el estado exacto de tus paquetes y launcher antes de limpiar. Todos los cambios usan pm disable-user (100 % reversible).",
+    btnCreateBackup: "💾 Crear Backup ahora",
+    btnCreateBackupShort: "Crear Backup ahora",
+    btnXiaomiDiag: "🩺 Diagnóstico rápido del TV",
+    btnFixChList: "🔧 Reparar servicios críticos",
+    debugCardTitle: "🛠️ Utilidades de Depuración y Estado del TV (Multimarca)",
+    btnSnapshot: "📸 Capturar y Copiar Snapshot",
+    btnClearLogcat: "🧹 Limpiar Logcat",
+    btnCaptureLogcat: "📡 Capturar y Copiar Logcat",
+    logModeRel: "Logcat: Relevante (teclas/power/cast)",
+    logModeRaw: "Logcat: Completo (últimas 140 líneas)",
+    debugCardDesc: "Usa Capturar y Copiar Snapshot en cualquier momento para obtener un informe exacto (RAM, launcher activo, TV Optimizer, Chromecast y paquetes desactivados) listo para pegar o depurar. Si falla un botón del mando, pulsa Limpiar Logcat, pulsa el botón 2 veces y pulsa Capturar y Copiar Logcat.",
+    toastSnapshotCopied: "📸 Snapshot completo copiado al portapapeles.",
+    toastLogcatCleared: "🧹 Logcat limpiado. Ahora pulsa el botón del mando y captura.",
+    toastLogcatCopied: "📡 Logcat capturado y copiado al portapapeles.",
+    noBackups: "No hay backups todavía.",
+    btnRestore: "Restaurar",
+    previewTitle: "Previsualización interactiva y Fondo 16:9",
+    resCapDefault: "Conecta tu TV para leer su resolución real (wm size). Nunca se subirá una imagen mayor a la resolución de la interfaz del televisor.",
+    ramAdviceDefault: "🧠 Memoria libre del TV: Conecta tu TV para ver cuánta RAM te queda y saber si te conviene degradado, 540p, 720p o 1080p.",
+    btnPickPhoto: "🖼️ Elegir foto",
+    resNative: "Nativa UI del TV (máx. 1920×1080)",
+    res720: "Eco 720p (1280×720 · mitad de RAM GPU)",
+    res540: "Ultra-Lite 540p (960×540 · TVs 1 GB RAM)",
+    zoneLeft: "⬅ Izquierda",
+    zoneCenter: "⬆ Centro",
+    zoneRight: "Derecha ➡",
+    tileSettings: "⚙ Ajustes",
+    tileAdd: "+ Añadir",
+    dragHint: "💡 Interactivo: arrastra el reloj (izq/centro/der), haz clic en el mensaje de bienvenida para editarlo, arrastra las apps para cambiar su orden o arrastra el fondo para encuadrar tu foto.",
+    showOverlayLbl: "Mostrar reloj y apps en la previsualización",
+    zoomLbl: "Zoom",
+    qualLbl: "Calidad",
+    dimLbl: "Oscurecer foto",
+    mOutLbl: "Salida:",
+    mFileLbl: "Archivo:",
+    mGpuLbl: "RAM GPU:",
+    btnUploadBg: "⬆️ Subir fondo recortado a la TV",
+    btnUseGrad: "Usar degradado",
+    gradPickerLbl: "O elige uno de los 14 degradados ligeros (0 MB de imagen)",
+    optSettingsTitle: "Reloj, Bienvenida y Apps de tu TV",
+    welcomeLbl: "💬 Mensaje de bienvenida / Subtítulo (espacios y acentos protegidos)",
+    welcomePh: "Ej: Bienvenidos · Salón",
+    welcomePreviewHint: "Haz clic para añadir mensaje de bienvenida...",
+    clockModeLbl: "🕒 Reloj",
+    clockAuto: "Automático (sistema)",
+    clock24: "Formato 24 horas",
+    clock12: "Formato 12 horas",
+    clockOff: "Oculto",
+    clockPosLbl: "📍 Posición (o arrástralo)",
+    posLeft: "Izquierda",
+    posCenter: "Centro",
+    posRight: "Derecha",
+    quickLbl: "Accesos rápidos arriba a la derecha",
+    quickSound: "Sonido",
+    quickPicture: "Imagen",
+    autoTvLbl: "Autoarranque TDT al encender (desactivado por defecto en Xiaomi)",
+    tvAppsLbl: "Apps instaladas reales en tu TV (arrástralas en la vista previa para ordenar)",
+    btnSync: "🔄 Sincronizar",
+    connectAppsPrompt: "Conecta la TV para listar sus apps reales...",
+    readingApps: "Leyendo apps instaladas en la TV...",
+    noAppsSelected: "Ninguna app marcada",
+    btnApplyAll: "🚀 Aplicar todo en la TV ahora",
+    apkTitle: "Instalar / Actualizar optimizer.apk",
+    apkDropHtml: '📦 Arrastra aquí <strong>optimizer.apk</strong> o haz clic para seleccionarlo<br/><small style="color:var(--muted);">Recuperación automática de <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code> + permiso de almacenamiento</small>',
+    noBackupTxt: "⚠ Aún no tienes ningún backup guardado.",
+    ramMonTitle: "🧠 Monitor de Memoria RAM en Vivo (Ganancia por limpieza)",
+    btnMeasureRam: "🔄 Medir RAM ahora",
+    btnResetRef: "📍 Fijar referencia (0 MB)",
+    ramCurLbl: "RAM libre actual",
+    ramBaseLbl: "RAM referencia (inicio)",
+    ramDeltaLbl: "Ganancia neta sesión",
+    ramStepLbl: "Último cambio",
+    ramConnectFirst: "Conecta tu TV para medir la memoria disponible.",
+    ramForceStopNote: "Al desactivar un paquete se detiene su proceso (force-stop) para ver la ganancia al instante.",
+    safeCleanTitle: "Limpieza segura (Hard-Lock activo)",
+    profUniv: "Perfil Universal",
+    profXiaomi: "Perfil Xiaomi (Seguro)",
+    profSony: "Perfil Sony",
+    profTcl: "Perfil TCL",
+    profPhilips: "Perfil Philips",
+    profHisense: "Perfil Hisense",
+    btnReadPkgs: "🔄 Leer paquetes de la TV",
+    btnBatchOff: "🧹 Desactivar seguros del perfil",
+    btnBatchOn: "↩️ Restaurar todos los seguros",
+    bisectTitle: "🔍 Aislador de fallos por mitades (Búsqueda binaria)",
+    bisectDesc: "Si notas un fallo tras limpiar (por ejemplo, botón Power o CH LIST), divide los paquetes desactivados en dos mitades para encontrar el culpable exacto en 3–4 pasos.",
+    btnBisectLoad: "1. Cargar paquetes desactivados",
+    btnBisectAll: "↩️ Reactivar todos",
+    bisectIdle: "Pulsa Cargar paquetes desactivados para iniciar.",
+    btnHalfA: "Probar Mitad A",
+    btnHalfB: "Probar Mitad B",
+    btnHalfFail: "❌ En esta mitad FALLA",
+    btnHalfOk: "✅ En esta mitad FUNCIONA",
+    lockedTitle: "🔒 Paquetes blindados en tu TV (Intocables)",
+    explorerTitle: "🔎 Explorador de todos los paquetes del TV (Pruebas seguras con Hard-Lock)",
+    btnCopyList: "📋 Copiar lista",
+    btnExportTxt: "⬇️ Exportar .txt",
+    btnLoadAll: "🔄 Cargar lista completa",
+    pkgSearchPh: "Filtrar por nombre (ej: xiaomi, miui, google, mediatek, demo...)",
+    fAll: "Todos",
+    fEnabled: "Solo activos",
+    fDisabled: "Solo desactivados",
+    fSafe: "Solo desactivables (sin blindados)",
+    explorerPrompt: "Pulsa Cargar lista completa para explorar paquetes adicionales y medir cuánta RAM libera cada uno.",
+    launchersTitle: "Gestión segura de Launchers",
+    launchersRuleHtml: '<strong>Regla blindada v3.3.3 (Xiaomi &amp; Google TV):</strong> Optimizer se configura con <code>set-home-activity</code> <strong>sin desinstalar ni eliminar</strong> <code>com.google.android.tvlauncher</code> ni <code>launcherx</code>. Así se evita el bloqueo de encendido en reposo (STR) y los bucles de arranque.',
+    btnRefreshLaunchers: "🔄 Actualizar estado",
+    btnRestoreStock: "↩️ Restaurar Launcher original de Google",
+    btnSetHome: "Poner como Inicio",
+    btnIsHome: "✅ Inicio actual",
+    toastHomeSwitched: "✅ Inicio cambiado correctamente a",
+    toastHomeNotSwitched: "⚠ Android mantuvo el launcher anterior activo. Revisa el aviso en la pestaña 4 o captura un Snapshot.",
+    termTitle: "💻 Terminal ADB en Vivo",
+    termDragHint: "(arrastra el borde superior para ajustar altura)",
+    termBtnDis: "desactivados",
+    termBtnCopy: "📋 Copiar",
+    termBtnClear: "Limpiar",
+    termPh: "Escribe un comando ADB (↑/↓ historial) y pulsa Enter...",
+    copiedBtn: "✅ Copiado",
+    disableBtn: "Desactivar",
+    enableBtn: "Reactivar",
+    lockedBadge: "🔒 Blindado",
+    reEnableCritBtn: "🔓 Reactivar (Crítico)",
+    disabledTag: "Desactivado",
+    activeTag: "ACTIVO",
+    stockTag: "Stock protegido",
+    userAppTag: "App de usuario",
+    sysAppTag: "Paquete del sistema / fabricante",
+    bgCustomLbl: "Fondo: Foto personalizada",
+    bgGradLbl: "Fondo",
+    ramAdviceLow: "RAM justa (<250 MB libres): recomendable usar degradado ligero (0 MB) o modo Ultra-Lite 540p.",
+    ramAdviceMed: "RAM moderada (250–450 MB libres): puedes poner foto en modo Eco 720p (~1,8 MB en RGB_565).",
+    ramAdviceGood: "RAM holgada (>450 MB libres): puedes usar foto personalizada en 1080p sin afectar fluidez.",
+    toastClockMoved: "🕒 Posición del reloj:",
+    toastAppReordered: "🔀 Orden de apps actualizado (pulsa Aplicar para enviarlo a la TV).",
+    toastApplied: "✅ Configuración aplicada en el televisor.",
+    toastTermCopied: "Terminal copiada al portapapeles.",
+    toastPkgsCopied: "paquetes copiados al portapapeles.",
+    toastConnectFirst: "Conecta la TV y carga los paquetes primero.",
+    toastXiaomiFixed: "✅ Paquetes de CH LIST y Power reactivados. Prueba el botón CH LIST ahora.",
+  },
+  en: {
+    verBadge: "v3.3.3 Hardened",
+    disconnected: "Disconnected",
+    connected: "Connected",
+    authPending: "Authorization pending",
+    errorLbl: "Error",
+    helpBtn: "❓ Help",
+    tab1: "1. Connect & Backup",
+    tab2: "2. Customize Optimizer",
+    tab3: "3. Debloat & RAM",
+    tab4: "4. Launchers (Safe)",
+    tab5: "5. ❓ Help",
+    connTitle: "Connect TV over Wi-Fi (ADB)",
+    tvIpLabel: "Your TV IP address (:5555 added automatically if omitted)",
+    btnConnect: "Connect",
+    connectingTo: "Connecting to",
+    backupTitle: "Backup & Restore",
+    backupDesc: "Save the exact state of your packages and launcher before cleaning. All changes use pm disable-user (100% reversible).",
+    btnCreateBackup: "💾 Create Backup now",
+    btnCreateBackupShort: "Create Backup now",
+    btnXiaomiDiag: "🩺 Quick TV Diagnostics",
+    btnFixChList: "🔧 Fix Critical Services",
+    debugCardTitle: "🛠️ TV Debug & State Utilities (Multi-Brand)",
+    btnSnapshot: "📸 Capture & Copy Snapshot",
+    btnClearLogcat: "🧹 Clear Logcat",
+    btnCaptureLogcat: "📡 Capture & Copy Logcat",
+    logModeRel: "Logcat: Relevant (keys/power/cast)",
+    logModeRaw: "Logcat: Raw (last 140 lines)",
+    debugCardDesc: "Click Capture & Copy Snapshot anytime to get an exact state report (RAM, active launcher, TV Optimizer, Chromecast, and disabled packages) ready to paste. If a remote key fails, click Clear Logcat, press the key twice, and click Capture & Copy Logcat.",
+    toastSnapshotCopied: "📸 Full TV Snapshot copied to clipboard.",
+    toastLogcatCleared: "🧹 Logcat cleared. Press the remote key now and capture.",
+    toastLogcatCopied: "📡 Logcat captured and copied to clipboard.",
+    noBackups: "No backups yet.",
+    btnRestore: "Restore",
+    previewTitle: "Interactive Preview & 16:9 Wallpaper",
+    resCapDefault: "Connect your TV to detect its real UI resolution (wm size). Images larger than the TV UI are never uploaded.",
+    ramAdviceDefault: "🧠 TV Free RAM: Connect your TV to see available memory and choose between gradient, 540p, 720p, or 1080p.",
+    btnPickPhoto: "🖼️ Choose photo",
+    resNative: "Native TV UI (max 1920×1080)",
+    res720: "Eco 720p (1280×720 · half GPU RAM)",
+    res540: "Ultra-Lite 540p (960×540 · 1 GB RAM TVs)",
+    zoneLeft: "⬅ Left",
+    zoneCenter: "⬆ Center",
+    zoneRight: "Right ➡",
+    tileSettings: "⚙ Settings",
+    tileAdd: "+ Add app",
+    dragHint: "💡 Interactive: drag the clock (left/center/right), click the welcome message to edit it, drag app tiles to reorder them, or drag the background to frame your photo.",
+    showOverlayLbl: "Show clock & apps in preview",
+    zoomLbl: "Zoom",
+    qualLbl: "Quality",
+    dimLbl: "Darken photo",
+    mOutLbl: "Output:",
+    mFileLbl: "File:",
+    mGpuLbl: "GPU RAM:",
+    btnUploadBg: "⬆️ Upload cropped wallpaper to TV",
+    btnUseGrad: "Use gradient",
+    gradPickerLbl: "Or choose one of the 14 lightweight gradients (0 MB image RAM)",
+    optSettingsTitle: "Clock, Welcome Message & TV Apps",
+    welcomeLbl: "💬 Welcome message / Subtitle (spaces & accents supported)",
+    welcomePh: "e.g. Welcome · Living Room",
+    welcomePreviewHint: "Click to add a welcome message...",
+    clockModeLbl: "🕒 Clock",
+    clockAuto: "Auto (system)",
+    clock24: "24-hour format",
+    clock12: "12-hour format",
+    clockOff: "Hidden",
+    clockPosLbl: "📍 Position (or drag it)",
+    posLeft: "Left",
+    posCenter: "Center",
+    posRight: "Right",
+    quickLbl: "Top-right quick shortcuts",
+    quickSound: "Sound",
+    quickPicture: "Picture",
+    autoTvLbl: "Auto-open Live TV on boot (disabled by default on Xiaomi)",
+    tvAppsLbl: "Real apps installed on your TV (drag them on the preview to reorder)",
+    btnSync: "🔄 Sync",
+    connectAppsPrompt: "Connect your TV to load its real installed apps...",
+    readingApps: "Reading installed apps from TV...",
+    noAppsSelected: "No apps selected",
+    btnApplyAll: "🚀 Apply everything on TV now",
+    apkTitle: "Install / Update optimizer.apk",
+    apkDropHtml: '📦 Drop <strong>optimizer.apk</strong> here or click to select<br/><small style="color:var(--muted);">Automatic <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code> recovery + storage permission grant</small>',
+    noBackupTxt: "⚠ You have not saved any backup yet.",
+    ramMonTitle: "🧠 Live RAM Monitor (Cleaning Gain)",
+    btnMeasureRam: "🔄 Measure RAM now",
+    btnResetRef: "📍 Set baseline (0 MB)",
+    ramCurLbl: "Current free RAM",
+    ramBaseLbl: "Baseline RAM (start)",
+    ramDeltaLbl: "Session net gain",
+    ramStepLbl: "Last change",
+    ramConnectFirst: "Connect your TV to measure available memory.",
+    ramForceStopNote: "Disabling a package also runs force-stop so freed memory shows immediately.",
+    safeCleanTitle: "Safe Debloat (Hard-Lock active)",
+    profUniv: "Universal Profile",
+    profXiaomi: "Xiaomi Profile (Safe)",
+    profSony: "Sony Profile",
+    profTcl: "TCL Profile",
+    profPhilips: "Philips Profile",
+    profHisense: "Hisense Profile",
+    btnReadPkgs: "🔄 Read TV packages",
+    btnBatchOff: "🧹 Disable profile safe list",
+    btnBatchOn: "↩️ Restore profile safe list",
+    bisectTitle: "🔍 Half-Split Fault Isolator (Binary Search)",
+    bisectDesc: "If a remote button (Power or CH LIST) breaks after cleaning, split disabled packages in halves to pinpoint the exact culprit in 3–4 steps.",
+    btnBisectLoad: "1. Load disabled packages",
+    btnBisectAll: "↩️ Re-enable all",
+    bisectIdle: "Click Load disabled packages to start.",
+    btnHalfA: "Test Half A",
+    btnHalfB: "Test Half B",
+    btnHalfFail: "❌ This half FAILS",
+    btnHalfOk: "✅ This half WORKS",
+    lockedTitle: "🔒 Hard-Locked Packages on Your TV (Untouchable)",
+    explorerTitle: "🔎 Full TV Package Explorer (Hard-Lock protected)",
+    btnCopyList: "📋 Copy list",
+    btnExportTxt: "⬇️ Export .txt",
+    btnLoadAll: "🔄 Load full list",
+    pkgSearchPh: "Filter by name (e.g. xiaomi, miui, google, mediatek, demo...)",
+    fAll: "All",
+    fEnabled: "Enabled only",
+    fDisabled: "Disabled only",
+    fSafe: "Disableable only (hide locked)",
+    explorerPrompt: "Click Load full list to explore extra packages and measure how much RAM each one frees.",
+    launchersTitle: "Safe Launcher Management",
+    launchersRuleHtml: '<strong>Hardened v3.3.3 Rule (Xiaomi &amp; Google TV):</strong> Optimizer is set with <code>set-home-activity</code> <strong>without uninstalling or disabling</strong> <code>com.google.android.tvlauncher</code> or <code>launcherx</code>. This prevents Xiaomi standby Power lockups and Google TV bootloops.',
+    btnRefreshLaunchers: "🔄 Refresh status",
+    btnRestoreStock: "↩️ Restore Original Google Launcher",
+    btnIsHome: "✅ Current Home",
+    btnSetHome: "Set as Home",
+    toastHomeSwitched: "✅ Home launcher switched to",
+    toastHomeNotSwitched: "⚠ Android kept the previous launcher active. Check the notice in Tab 4 or capture a Snapshot.",
+    termTitle: "💻 Live ADB Terminal",
+    termDragHint: "(drag top bar to resize height)",
+    termBtnDis: "disabled",
+    termBtnCopy: "📋 Copy",
+    termBtnClear: "Clear",
+    termPh: "Type an ADB command (↑/↓ history) and press Enter...",
+    copiedBtn: "✅ Copied",
+    disableBtn: "Disable",
+    enableBtn: "Re-enable",
+    lockedBadge: "🔒 Hard-Locked",
+    reEnableCritBtn: "🔓 Re-enable (Critical)",
+    disabledTag: "Disabled",
+    activeTag: "ACTIVE",
+    stockTag: "Protected stock",
+    userAppTag: "User app",
+    sysAppTag: "System / OEM package",
+    bgCustomLbl: "Background: Custom photo",
+    bgGradLbl: "Background",
+    ramAdviceLow: "Tight RAM (<250 MB free): use a lightweight gradient (0 MB) or Ultra-Lite 540p.",
+    ramAdviceMed: "Moderate RAM (250–450 MB free): Eco 720p custom photo works smoothly (~1.8 MB RGB_565).",
+    ramAdviceGood: "Plenty of RAM (>450 MB free): 1080p custom photo works smoothly with zero lag.",
+    toastClockMoved: "🕒 Clock position:",
+    toastAppReordered: "🔀 App order updated (click Apply to push to TV).",
+    toastApplied: "✅ Configuration applied on your TV.",
+    toastTermCopied: "Terminal output copied to clipboard.",
+    toastPkgsCopied: "packages copied to clipboard.",
+    toastConnectFirst: "Connect your TV and load packages first.",
+    toastXiaomiFixed: "✅ CH LIST & Power critical packages re-enabled. Test CH LIST now.",
+  }
+};
+
+const HELP_HTML = {
+  es: `
+    <h3>📖 Guía rápida de uso — TV Optimizer Studio v3.3.3</h3>
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+      Acelera tu televisor Android TV / Google TV, limpia bloatware de forma <strong>100 % reversible</strong> y personaliza el launcher ligero <strong>TV Optimizer</strong> de manera visual e intuitiva desde tu PC.
+    </p>
+    <div class="help-step">
+      <h4>Paso 0 · Preparar el televisor (solo la primera vez)</h4>
+      <ol style="margin:4px 0 0 18px; padding:0;">
+        <li>En tu TV, entra en <strong>Ajustes → Preferencias del dispositivo → Información</strong> (o <em>Sistema → Acerca de</em>).</li>
+        <li>Baja hasta <strong>Compilación</strong> (<em>Build</em>) y pulsa <strong>OK 7 veces seguidas</strong> hasta ver <em>«Ya eres desarrollador»</em>.</li>
+        <li>Vuelve atrás, entra en <strong>Opciones para desarrolladores</strong> y activa <strong>Depuración USB</strong> (y <em>Depuración de red / inalámbrica</em> si aparece).</li>
+        <li>Consulta la IP de tu TV en <strong>Ajustes → Red e Internet → tu Wi-Fi</strong> (ej. <code>192.168.1.50</code>). PC y TV deben estar en la misma red Wi-Fi.</li>
+      </ol>
+    </div>
+    <div class="help-step">
+      <h4>Paso 1 · Conectar y crear Backup (recomendado)</h4>
+      <p style="margin:4px 0;">
+        En <strong>1. Conexión y Backup</strong>, introduce la IP y pulsa <strong>Conectar</strong>. La primera vez aparecerá un aviso en la pantalla de la TV (<em>«¿Permitir depuración USB?»</em>): marca <strong>Permitir siempre</strong> y acepta. Antes de desactivar nada, pulsa <strong>💾 Crear Backup ahora</strong>.
+      </p>
+    </div>
+    <div class="help-step">
+      <h4>Paso 2 · Personalización visual (arrastrar y soltar) y guía de RAM</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li><strong>Arrastra el reloj</strong> directamente sobre la vista previa 16:9 para colocarlo a la izquierda, centro o derecha.</li>
+        <li><strong>Mensaje de bienvenida:</strong> haz clic sobre el subtítulo en la vista previa o escríbelo en la derecha (espacios y acentos protegidos).</li>
+        <li><strong>Reordena tus apps arrastrando</strong> las tarjetas en la vista previa; pulsa <code>×</code> en cualquier tarjeta para quitarla.</li>
+        <li><strong>Fotos recortadas a medida:</strong> arrastra la foto para encuadrarla y usa el deslizador <em>Oscurecer foto</em> para mejorar la legibilidad.</li>
+      </ul>
+      <table class="help-table">
+        <thead><tr><th>RAM libre en tu TV</th><th>Opción recomendada</th><th>Consumo GPU (RGB_565)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Menos de 250 MB</strong></td><td>Uno de los <strong>14 degradados</strong> o foto en <strong>Ultra-Lite 540p</strong></td><td>0 MB (degradado) · ~1,0 MB (540p)</td></tr>
+          <tr><td><strong>Entre 250 y 450 MB</strong></td><td>Foto recortada en modo <strong>Eco 720p</strong> (1280×720)</td><td>~1,76 MB</td></tr>
+          <tr><td><strong>Más de 450 MB</strong></td><td>Foto recortada en <strong>Nativa 1080p</strong> (1920×1080)</td><td>~3,96 MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="help-step">
+      <h4>Paso 3 · Limpiar paquetes (Debloat), ganancia de RAM y Modo Mitades</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li>En <strong>3. Debloat y RAM</strong>, todos los cambios usan <code>pm disable-user</code> + <code>am force-stop</code> (nunca se desinstala nada del sistema) y muestran la ganancia real en MB al momento.</li>
+        <li><strong>Hard-Lock automático:</strong> bloquea paquetes críticos (sistema, Wi-Fi, Bluetooth, TDT, <code>CH LIST</code>, overlays <code>.rro</code> y launchers originales). Si un paquete crítico estaba ya desactivado, verás un botón rojo <strong>🔓 Reactivar (Crítico)</strong>.</li>
+        <li><strong>Modo Mitades:</strong> si algo falla tras limpiar, divide los paquetes desactivados en Mitad A / Mitad B para encontrar el culpable exacto en 3 o 4 pruebas.</li>
+      </ul>
+    </div>
+    <div class="help-step">
+      <h4>Paso 4 · Reglas Xiaomi / Google TV y cómo reportar un bug</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li><strong>No elimines el launcher original de Google:</strong> en Xiaomi (MiTV-MSSP2) desinstalar <code>com.google.android.tvlauncher</code> bloquea el encendido en reposo (STR), y en Google TV causa bucles de arranque. Usa siempre <strong>4. Launchers (Seguro)</strong>.</li>
+        <li><strong>Recuperación rápida en Xiaomi:</strong> si el mando dejase de encender tras reposo, desenchufa la TV de la corriente <strong>60 segundos completos</strong>, vuelve a enchufarla y pulsa <em>Restaurar Launcher original</em>.</li>
+        <li><strong>¿Has encontrado un fallo?</strong> En la pestaña 3 pulsa <strong>📋 Copiar lista</strong> y abre un <strong>Issue (Bug Report)</strong> en el repositorio de GitHub indicando tu marca/modelo de TV, versión de Android y RAM libre.</li>
+      </ul>
+    </div>
+  `,
+  en: `
+    <h3>📖 Quick Start Guide — TV Optimizer Studio v3.3.3</h3>
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+      Speed up your Android TV / Google TV, remove bloatware with <strong>100% reversible</strong> actions, and customize the lightweight <strong>TV Optimizer</strong> launcher visually from your PC.
+    </p>
+    <div class="help-step">
+      <h4>Step 0 · Prepare your TV (first time only)</h4>
+      <ol style="margin:4px 0 0 18px; padding:0;">
+        <li>On your TV, go to <strong>Settings → Device Preferences → About</strong> (or <em>System → About</em>).</li>
+        <li>Scroll to <strong>Build</strong> and press <strong>OK 7 times</strong> until <em>"You are now a developer"</em> appears.</li>
+        <li>Go back to <strong>Developer options</strong> and enable <strong>USB debugging</strong> (and <em>Network / Wireless debugging</em> if present).</li>
+        <li>Find your TV IP address under <strong>Settings → Network &amp; Internet → your Wi-Fi</strong> (e.g. <code>192.168.1.50</code>). PC and TV must be on the same Wi-Fi.</li>
+      </ol>
+    </div>
+    <div class="help-step">
+      <h4>Step 1 · Connect &amp; Create a Backup (recommended)</h4>
+      <p style="margin:4px 0;">
+        In <strong>1. Connect &amp; Backup</strong>, enter your TV IP and click <strong>Connect</strong>. On the first connection, accept the <em>"Allow USB debugging?"</em> prompt on your TV screen (check <strong>Always allow</strong>). Before disabling any package, click <strong>💾 Create Backup now</strong>.
+      </p>
+    </div>
+    <div class="help-step">
+      <h4>Step 2 · Visual Drag-and-Drop Customization &amp; RAM Guide</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li><strong>Drag the clock</strong> directly inside the 16:9 preview to snap it Left, Center, or Right.</li>
+        <li><strong>Welcome message:</strong> click the subtitle directly on the preview or type it on the right panel (spaces and accents are safely escaped).</li>
+        <li><strong>Drag app tiles</strong> inside the preview to reorder your home row; hover and click <code>×</code> to remove any tile.</li>
+        <li><strong>Smart wallpaper cropper:</strong> drag your photo to frame it and use the <em>Darken photo</em> slider for crisp text contrast.</li>
+      </ul>
+      <table class="help-table">
+        <thead><tr><th>Your TV Free RAM</th><th>Recommended choice</th><th>GPU RAM (RGB_565)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Under 250 MB</strong></td><td>One of the <strong>14 gradients</strong> or <strong>Ultra-Lite 540p</strong> photo</td><td>0 MB (gradient) · ~1.0 MB (540p)</td></tr>
+          <tr><td><strong>250 to 450 MB</strong></td><td>Cropped photo in <strong>Eco 720p</strong> (1280×720)</td><td>~1.76 MB</td></tr>
+          <tr><td><strong>Over 450 MB</strong></td><td>Cropped photo in <strong>Native 1080p</strong> (1920×1080)</td><td>~3.96 MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="help-step">
+      <h4>Step 3 · Safe Debloat, Live RAM Gain &amp; Half-Split Bisect</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li>In <strong>3. Debloat &amp; RAM</strong>, every toggle runs <code>pm disable-user</code> + <code>am force-stop</code> (system packages are never uninstalled) and reports live freed MB immediately.</li>
+        <li><strong>Automatic Hard-Lock:</strong> protects critical system, Wi-Fi, Bluetooth, Live TV, <code>CH LIST</code>, <code>.rro</code> overlays, and stock launchers. If a critical package was disabled earlier, a red <strong>🔓 Re-enable (Critical)</strong> button lets you recover it in one click.</li>
+        <li><strong>Half-Split Isolator:</strong> if a button breaks after cleaning, test Half A vs Half B to isolate the exact package in 3–4 steps.</li>
+      </ul>
+    </div>
+    <div class="help-step">
+      <h4>Step 4 · Xiaomi / Google TV Safety Rules &amp; Reporting Bugs</h4>
+      <ul style="margin:4px 0 0 18px; padding:0;">
+        <li><strong>Keep the stock Google launcher installed &amp; enabled:</strong> uninstalling <code>com.google.android.tvlauncher</code> breaks standby Power wake on Xiaomi (MiTV-MSSP2), and disabling <code>launcherx</code> causes bootloops on Google TV. Always use <strong>4. Launchers (Safe)</strong>.</li>
+        <li><strong>Xiaomi Standby Recovery:</strong> if Power ever stops waking the TV from standby, unplug power for a full <strong>60 seconds</strong>, power back on, and click <em>Restore Original Google Launcher</em>.</li>
+        <li><strong>Found a bug?</strong> Click <strong>📋 Copy list</strong> in Tab 3 and open a <strong>Bug Report Issue</strong> on GitHub with your TV brand/model, Android version, and free RAM.</li>
+      </ul>
+    </div>
+  `
+};
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.es[key] || key;
+}
+
+function setLang(lang) {
+  currentLang = (lang === "en") ? "en" : "es";
+  localStorage.setItem("tvopt_lang", currentLang);
+  document.documentElement.lang = currentLang;
+  document.getElementById("langBtnEs").classList.toggle("active", currentLang === "es");
+  document.getElementById("langBtnEn").classList.toggle("active", currentLang === "en");
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[currentLang][k] !== undefined) el.textContent = I18N[currentLang][k];
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => {
+    const k = el.getAttribute("data-i18n-html");
+    if (I18N[currentLang][k] !== undefined) el.innerHTML = I18N[currentLang][k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+    const k = el.getAttribute("data-i18n-ph");
+    if (I18N[currentLang][k] !== undefined) el.setAttribute("placeholder", I18N[currentLang][k]);
+  });
+
+  document.getElementById("helpContent").innerHTML = HELP_HTML[currentLang];
+
+  // Refresh dynamic sections in chosen language
+  updateTvOverlay();
+  if (lastRamInfo) renderRamUI(lastRamInfo, null);
+  if (debloatData) renderDebloatList();
+  if (allPackagesCache.length) renderAllPackages();
+  if (deviceInfo && document.getElementById("tab-launchers").classList.contains("active")) loadLaunchers();
+}
+
+// ---------------- GRADIENTS (EXACT MainActivity.java WALLPAPERS[]) ----------------
 const GRADIENTS = [
   { name: "Dusk",     top: "#15100F", mid: "#0A0809", bot: "#050405", g1: "rgba(255,128,72,0.21)",  g2: "rgba(170,60,140,0.18)" },
   { name: "Midnight", top: "#0E1220", mid: "#080A13", bot: "#040509", g1: "rgba(74,108,255,0.22)",  g2: "rgba(90,60,200,0.18)" },
@@ -439,17 +1194,32 @@ const GRADIENTS = [
   { name: "Meadow",   top: "#2E6E4C", mid: "#1C4A40", bot: "#0A201E", g1: "rgba(168,224,112,0.56)", g2: "rgba(48,168,168,0.38)" },
   { name: "Gold",     top: "#B07624", mid: "#86401E", bot: "#2A1410", g1: "rgba(255,208,96,0.56)",  g2: "rgba(255,80,64,0.44)" }
 ];
-const SAMPLE_APPS = ["YouTube", "Netflix", "Prime Video", "Disney+", "TDT / Live TV", "Kodi"];
+const SAMPLE_APPS = [
+  { pkg: "com.google.android.youtube.tv", name: "YouTube" },
+  { pkg: "com.netflix.ninja", name: "Netflix" },
+  { pkg: "com.amazon.amazonvideo.livingroom", name: "Prime Video" },
+  { pkg: "com.disney.disneyplus", name: "Disney+" },
+  { pkg: "com.mediatek.wwtv.tvcenter", name: "TDT / Live TV" },
+  { pkg: "org.xbmc.kodi", name: "Kodi" }
+];
 
 let selectedGradient = 0;
 let deviceInfo = null;
 let debloatData = null;
+let allPackagesCache = [];
+let lastFilteredPackages = [];
+let lastRamInfo = null;
+let termHistory = [];
+let termHistIdx = -1;
 let uploadedWallpaperPath = "";
+let selectedAppsOrder = [...SAMPLE_APPS];
+let hasRealApps = false;
+let draggedAppIdx = -1;
 
 // Cropper state
 let bgImg = null;
 let bgOffsetX = 0, bgOffsetY = 0;
-let dragging = false, dragStartX = 0, dragStartY = 0;
+let draggingBg = false, dragStartX = 0, dragStartY = 0;
 let lastDataUrl = "";
 let lastOutW = 1280, lastOutH = 720;
 
@@ -463,7 +1233,13 @@ function logTerm(msg) {
   el.scrollTop = el.scrollHeight;
 }
 function clearTerm() { document.getElementById("termOut").textContent = ""; }
-function copyTerm() { navigator.clipboard.writeText(document.getElementById("termOut").textContent); }
+async function copyTerm() {
+  const ok = await copyTextToClipboard(document.getElementById("termOut").textContent);
+  if (ok) {
+    flashBtn("btnCopyTerm", t("copiedBtn"));
+    showToast(t("toastTermCopied"), "ok");
+  }
+}
 
 function showTab(id, btn) {
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -472,7 +1248,7 @@ function showTab(id, btn) {
   btn.classList.add("active");
   if (id === "tab-debloat" && deviceInfo) loadDebloatStatus();
   if (id === "tab-launchers" && deviceInfo) loadLaunchers();
-  if (id === "tab-opt" && deviceInfo) loadTvApps();
+  if (id === "tab-opt" && deviceInfo && !hasRealApps) loadTvApps();
 }
 
 async function api(url, opts = {}) {
@@ -484,7 +1260,6 @@ async function api(url, opts = {}) {
 }
 
 async function init() {
-  // Build gradients matching MainActivity.java
   const gg = document.getElementById("gradGrid");
   GRADIENTS.forEach((g, idx) => {
     const d = document.createElement("div");
@@ -504,14 +1279,15 @@ async function init() {
     gg.appendChild(d);
   });
 
-  // Restore last IP
   const savedIp = localStorage.getItem("tvopt_last_ip");
   if (savedIp) document.getElementById("tvIp").value = savedIp;
 
   setupCropperEvents();
+  setupClockDragAndDrop();
   setupApkDropzone();
+  setupTerminalResizer();
+  setLang(currentLang);
   updateCropPreview();
-  updateTvOverlay();
   setInterval(updatePreviewClock, 15000);
 
   try {
@@ -519,14 +1295,18 @@ async function init() {
     if (ping.version !== FRONTEND_VERSION) {
       const b = document.getElementById("versionBanner");
       b.style.display = "block";
-      b.textContent = `⚠ Versión de servidor desactualizada (${ping.version || "antigua"} vs ${FRONTEND_VERSION}). Cierra la ventana negra anterior y reinicia start_studio.bat.`;
+      b.textContent = currentLang === "en"
+        ? `⚠ Outdated server (${ping.version || "old"} vs ${FRONTEND_VERSION}). Close the previous console window and restart start_studio.bat.`
+        : `⚠ Versión de servidor desactualizada (${ping.version || "antigua"} vs ${FRONTEND_VERSION}). Cierra la ventana negra anterior y reinicia start_studio.bat.`;
     }
     document.getElementById("adbBadge").textContent = `ADB v${ping.adb_version || "?"}`;
     loadBackups();
   } catch (e) {
     const b = document.getElementById("versionBanner");
     b.style.display = "block";
-    b.textContent = "⚠ No se detecta server.py en el puerto 8765. Ejecuta start_studio.bat.";
+    b.textContent = currentLang === "en"
+      ? "⚠ server.py is not running on port 8765. Launch start_studio.bat."
+      : "⚠ No se detecta server.py en el puerto 8765. Ejecuta start_studio.bat.";
   }
 }
 
@@ -535,7 +1315,7 @@ async function connectTV() {
   const btn = document.getElementById("btnConnect");
   const alertEl = document.getElementById("connectAlert");
   btn.disabled = true;
-  alertEl.innerHTML = `<div class="alert">Conectando con ${ip}...</div>`;
+  alertEl.innerHTML = `<div class="alert">${t("connectingTo")} ${ip}...</div>`;
   logTerm(`$ adb connect ${ip}`);
 
   try {
@@ -545,14 +1325,14 @@ async function connectTV() {
       const cls = res.error_type === "unauthorized" ? "warn" : "err";
       alertEl.innerHTML = `<div class="alert ${cls}">${res.error}</div>`;
       document.getElementById("connStatus").className = "badge err";
-      document.getElementById("connStatus").textContent = res.error_type === "unauthorized" ? "Autorización pendiente" : "Error";
+      document.getElementById("connStatus").textContent = res.error_type === "unauthorized" ? t("authPending") : t("errorLbl");
       return;
     }
 
     localStorage.setItem("tvopt_last_ip", ip);
     deviceInfo = res.info;
     document.getElementById("connStatus").className = "badge ok";
-    document.getElementById("connStatus").textContent = `Conectado: ${res.target}`;
+    document.getElementById("connStatus").textContent = `${t("connected")}: ${res.target}`;
     alertEl.innerHTML = "";
 
     const r = deviceInfo.resolution;
@@ -560,17 +1340,19 @@ async function connectTV() {
     card.style.display = "block";
     card.innerHTML = `
       <strong>${deviceInfo.manufacturer} ${deviceInfo.model}</strong> (Android ${deviceInfo.android_version} · SDK ${deviceInfo.sdk})<br/>
-      Perfil recomendado: <strong>${deviceInfo.brand_profile.toUpperCase()}</strong> ·
-      RAM libre: <strong>${deviceInfo.mem_avail_mb} / ${deviceInfo.mem_total_mb} MB</strong><br/>
-      Resolución UI (<code>wm size</code>): <strong>${r.ui_width}×${r.ui_height}</strong> (tope fondo: <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong>)<br/>
-      Inicio actual: <code>${deviceInfo.active_home || "desconocido"}</code>
+      Profile: <strong>${deviceInfo.brand_profile.toUpperCase()}</strong> ·
+      RAM: <strong>${deviceInfo.mem_avail_mb} / ${deviceInfo.mem_total_mb} MB</strong><br/>
+      UI (<code>wm size</code>): <strong>${r.ui_width}×${r.ui_height}</strong> (cap: <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong>)<br/>
+      HOME: <code>${deviceInfo.active_home || "?"}</code>
     `;
 
-    document.getElementById("resCapNote").innerHTML =
-      `Resolución real detectada en tu TV: <strong>${r.ui_width}×${r.ui_height}</strong>. El recortador bloquea la salida a un máximo exacto de <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong> para no desperdiciar memoria.`;
+    document.getElementById("resCapNote").innerHTML = currentLang === "en"
+      ? `Real TV UI resolution detected: <strong>${r.ui_width}×${r.ui_height}</strong>. Cropper caps output at <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong> to save GPU RAM.`
+      : `Resolución real detectada en tu TV: <strong>${r.ui_width}×${r.ui_height}</strong>. El recortador bloquea la salida a un máximo exacto de <strong>${r.max_wallpaper_width}×${r.max_wallpaper_height}</strong> para no desperdiciar memoria.`;
     document.getElementById("profileSelect").value = deviceInfo.brand_profile;
     document.getElementById("noBackupWarn").style.display = res.has_backups ? "none" : "block";
 
+    if (deviceInfo.ram) renderRamUI(deviceInfo.ram, null);
     updateCropPreview();
     loadBackups();
     loadTvApps();
@@ -583,7 +1365,7 @@ async function loadBackups() {
   const res = await api("/api/backups");
   const el = document.getElementById("backupList");
   if (!res.backups || !res.backups.length) {
-    el.innerHTML = `<div style="color:var(--muted); font-size:0.84rem;">No hay backups todavía.</div>`;
+    el.innerHTML = `<div style="color:var(--muted); font-size:0.84rem;">${t("noBackups")}</div>`;
     return;
   }
   document.getElementById("noBackupWarn").style.display = "none";
@@ -591,40 +1373,189 @@ async function loadBackups() {
     <div class="pkg-item">
       <div class="pkg-meta">
         <div class="pkg-name">${b.model} · ${b.created_at}</div>
-        <div class="pkg-id">${b.filename} (${b.disabled_count} desactivados)</div>
+        <div class="pkg-id">${b.filename} (${b.disabled_count} ${t("termBtnDis")})</div>
       </div>
-      <button class="sec" onclick="restoreBackup('${b.filename}')">Restaurar</button>
+      <button class="sec" onclick="restoreBackup('${b.filename}')">${t("btnRestore")}</button>
     </div>
   `).join("");
 }
 
 async function createBackup() {
   const res = await api("/api/backup/create", { method: "POST", body: "{}" });
-  if (!res.ok) return alert(res.error);
-  logTerm(`[BACKUP] Guardado: ${res.filename}`);
+  if (!res.ok) return showToast(res.error, "err");
+  logTerm(`[BACKUP] ${res.filename}`);
+  showToast(`💾 Backup: ${res.filename}`, "ok");
   loadBackups();
 }
 
 async function restoreBackup(filename) {
-  if (!confirm(`¿Restaurar estado del backup ${filename}?`)) return;
+  if (!confirm(`Restore backup ${filename}?`)) return;
   const res = await api("/api/backup/restore", { method: "POST", body: JSON.stringify({ filename }) });
   logTerm(`[RESTORE]\n${res.output || res.error}`);
-  alert(res.ok ? `Backup restaurado (${res.restored_count} paquetes reactivados).` : res.error);
+  showToast(res.ok ? `✅ Backup restored (${res.restored_count} packages).` : res.error, res.ok ? "ok" : "err");
 }
 
 async function runXiaomiDiag() {
   const box = document.getElementById("diagBox");
-  const res = await api("/api/diagnostics/xiaomi");
-  if (!res.ok) { box.innerHTML = `<div class="alert err">${res.error}</div>`; return; }
-  const pkgs = Object.entries(res.critical_packages).map(([k,v]) => `<li><code>${k}</code>: <strong>${v}</strong></li>`).join("");
-  box.innerHTML = `
-    <div class="alert">
-      <strong>Diagnóstico Power / CH LIST / Inicio</strong><br/>
-      Accesibilidad: <code>${res.accessibility}</code><br/>
-      Wake-on-BLE MAC: <code>${res.wake_up_rc}</code><br/>
-      HOME activo: <code>${res.active_home}</code>
-      <ul style="margin:6px 0 0 18px; padding:0; font-size:0.82rem;">${pkgs}</ul>
-    </div>`;
+  box.innerHTML = `<div class="alert">⏳ Consultando estado del TV...</div>`;
+  logTerm("[DIAG] Leyendo accesibilidad, Wake-on-BLE, HOME y paquetes críticos...");
+  try {
+    const res = await api("/api/diagnostics/xiaomi");
+    if (!res.ok) {
+      box.innerHTML = `<div class="alert err">${res.error || "Error"}</div>`;
+      logTerm(`[DIAG ERROR] ${res.error || "Error"}`);
+      showToast(res.error || "Conecta primero tu TV.", "err");
+      return;
+    }
+    const pkgs = Object.entries(res.critical_packages).map(([k,v]) => `<li><code>${k}</code>: <strong>${v}</strong></li>`).join("");
+    box.innerHTML = `
+      <div class="alert">
+        <strong>TV Diagnostics (Power / Remote / Home / Cast)</strong><br/>
+        Accessibility: <code>${res.accessibility}</code><br/>
+        Wake-on-BLE MAC: <code>${res.wake_up_rc}</code><br/>
+        Active HOME: <code>${res.active_home}</code>
+        <ul style="margin:6px 0 0 18px; padding:0; font-size:0.82rem;">${pkgs}</ul>
+      </div>`;
+    logTerm(`[DIAG OK] HOME=${res.active_home} | Acc=${res.accessibility} | WakeMAC=${res.wake_up_rc}`);
+  } catch (e) {
+    box.innerHTML = `<div class="alert err">Error de red al consultar server.py: ${e}</div>`;
+    showToast("Error de conexión con server.py", "err");
+  }
+}
+
+async function captureDebugSnapshot() {
+  const pre = document.getElementById("debugOutputPre");
+  pre.style.display = "block";
+  pre.textContent = "⏳ Generando snapshot completo del televisor...";
+  logTerm("[DEBUG] Generando Snapshot completo...");
+  try {
+    const res = await api("/api/debug/snapshot");
+    if (!res.ok) {
+      pre.textContent = "❌ " + (res.error || "Error");
+      showToast(res.error || "Conecta primero tu TV.", "err");
+      return;
+    }
+    if (res.ram) renderRamUI(res.ram, null);
+    pre.textContent = res.report_text;
+    logTerm(`[SNAPSHOT OK] HOME=${res.active_home} | Disabled=${res.disabled_packages.length} | Cast=${res.chromecast}`);
+    const copied = await copyTextToClipboard(res.report_text);
+    if (copied) {
+      flashBtn("btnCopySnapshot", t("copiedBtn"));
+      showToast(t("toastSnapshotCopied"), "ok");
+    }
+  } catch (e) {
+    pre.textContent = "❌ Error: " + e;
+    showToast("Error generando snapshot.", "err");
+  }
+}
+
+async function clearLogcat() {
+  logTerm("$ adb logcat -c");
+  const res = await api("/api/debug/logcat_clear", { method: "POST", body: "{}" });
+  logTerm(res.output || res.error || "[OK]");
+  if (res.ok) showToast(t("toastLogcatCleared"), "ok", 4000);
+  else showToast(res.error || "Error", "err");
+}
+
+async function captureLogcat() {
+  const pre = document.getElementById("debugOutputPre");
+  const mode = document.getElementById("logcatMode").value;
+  pre.style.display = "block";
+  pre.textContent = "⏳ Capturando logcat del televisor...";
+  logTerm(`$ adb shell logcat -d (${mode})`);
+  try {
+    const res = await api("/api/debug/logcat", { method: "POST", body: JSON.stringify({ mode, lines: 140 }) });
+    if (!res.ok) {
+      pre.textContent = "❌ " + (res.error || "Error");
+      showToast(res.error || "Conecta primero tu TV.", "err");
+      return;
+    }
+    const header = `# TV Optimizer Studio v${FRONTEND_VERSION} · Logcat (${mode}, ${res.line_count} lines)\n`;
+    const fullText = header + res.logcat;
+    pre.textContent = fullText;
+    logTerm(`[LOGCAT OK] ${res.line_count} líneas capturadas.`);
+    const copied = await copyTextToClipboard(fullText);
+    if (copied) {
+      flashBtn("btnCaptureLogcat", t("copiedBtn"));
+      showToast(t("toastLogcatCopied"), "ok");
+    }
+  } catch (e) {
+    pre.textContent = "❌ Error: " + e;
+    showToast("Error capturando logcat.", "err");
+  }
+}
+
+async function fixXiaomiChList() {
+  const res = await api("/api/diagnostics/fix_xiaomi", { method: "POST", body: "{}" });
+  logTerm(`[FIX XIAOMI CH LIST / POWER]\n${res.output || res.error}`);
+  if (!res.ok) return showToast(res.error || "Error", "err");
+  if (res.ram) renderRamUI(res.ram, null);
+  showToast(t("toastXiaomiFixed"), "ok", 5000);
+  runXiaomiDiag();
+  if (allPackagesCache.length) loadAllPackages();
+}
+
+// ---------------- INTERACTIVE CLOCK DRAG & DROP ----------------
+function focusSubtitleInput() {
+  const inp = document.getElementById("optSubtitle");
+  if (inp) {
+    inp.focus();
+    inp.select();
+  }
+}
+
+function setupClockDragAndDrop() {
+  const clockEl = document.getElementById("tvClockWrap");
+  const zones = document.getElementById("clockDropZones");
+  const stage = document.getElementById("cropStage");
+  const zoneIds = ["czLeft", "czCenter", "czRight"];
+
+  function setClockPosition(pos, notify = true) {
+    const sel = document.getElementById("optClockPos");
+    if (sel.value !== pos) {
+      sel.value = pos;
+      updateTvOverlay();
+      if (notify) {
+        const labelMap = { left: t("posLeft"), center: t("posCenter"), right: t("posRight") };
+        showToast(`${t("toastClockMoved")} ${labelMap[pos]}`, "ok", 2200);
+      }
+    }
+  }
+
+  clockEl.addEventListener("dragstart", e => {
+    e.stopPropagation();
+    e.dataTransfer.setData("text/plain", "clock");
+    e.dataTransfer.effectAllowed = "move";
+    clockEl.classList.add("dragging");
+    zones.classList.add("active");
+  });
+
+  clockEl.addEventListener("dragend", () => {
+    clockEl.classList.remove("dragging");
+    zones.classList.remove("active");
+    zoneIds.forEach(id => document.getElementById(id).classList.remove("hover"));
+  });
+
+  stage.addEventListener("dragover", e => {
+    if (!clockEl.classList.contains("dragging")) return;
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    const hoverPos = relX < 0.333 ? "left" : relX > 0.666 ? "right" : "center";
+    zoneIds.forEach(id => {
+      const z = document.getElementById(id);
+      z.classList.toggle("hover", z.dataset.pos === hoverPos);
+    });
+  });
+
+  stage.addEventListener("drop", e => {
+    if (!clockEl.classList.contains("dragging")) return;
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    const dropPos = relX < 0.333 ? "left" : relX > 0.666 ? "right" : "center";
+    setClockPosition(dropPos, true);
+  });
 }
 
 // ---------------- WALLPAPER CROPPER (EXACT TV RESOLUTION CAP) ----------------
@@ -668,18 +1599,24 @@ function setupCropperEvents() {
   const stage = document.getElementById("cropStage");
   stage.addEventListener("pointerdown", e => {
     if (!bgImg) return;
-    dragging = true;
+    // Do not hijack drag if user grabbed the clock or an app tile
+    if (e.target.closest("#tvClockWrap") || e.target.closest(".app-draggable")) return;
+    draggingBg = true;
     dragStartX = e.clientX - bgOffsetX;
     dragStartY = e.clientY - bgOffsetY;
     stage.setPointerCapture(e.pointerId);
   });
   stage.addEventListener("pointermove", e => {
-    if (!dragging || !bgImg) return;
+    if (!draggingBg || !bgImg) return;
     bgOffsetX = e.clientX - dragStartX;
     bgOffsetY = e.clientY - dragStartY;
     drawCropCanvas();
   });
-  stage.addEventListener("pointerup", () => { dragging = false; updateCropPreview(); });
+  stage.addEventListener("pointerup", () => {
+    if (!draggingBg) return;
+    draggingBg = false;
+    updateCropPreview();
+  });
 }
 
 function drawCropCanvas() {
@@ -691,7 +1628,6 @@ function drawCropCanvas() {
   const ctx = canvas.getContext("2d");
 
   if (!bgImg) {
-    // Render exact MainActivity.java 3-stop base + 2 radial glows
     const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
     const base = ctx.createLinearGradient(0, 0, 0, dims.h);
     base.addColorStop(0, g.top);
@@ -719,10 +1655,9 @@ function drawCropCanvas() {
   const drawW = bgImg.width * scaleCover;
   const drawH = bgImg.height * scaleCover;
 
-  // Clamp pan within image bounds so there are no black bars
   const maxPanX = Math.max(0, (drawW - dims.w) / 2);
   const maxPanY = Math.max(0, (drawH - dims.h) / 2);
-  const ratioToCanvas = dims.w / document.getElementById("cropStage").clientWidth;
+  const ratioToCanvas = dims.w / (document.getElementById("cropStage").clientWidth || dims.w);
   let px = bgOffsetX * ratioToCanvas;
   let py = bgOffsetY * ratioToCanvas;
   px = Math.max(-maxPanX, Math.min(maxPanX, px));
@@ -733,6 +1668,12 @@ function drawCropCanvas() {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, dims.w, dims.h);
   ctx.drawImage(bgImg, x, y, drawW, drawH);
+
+  const dimPct = parseInt(document.getElementById("optDim").value || "0", 10);
+  if (dimPct > 0 && !window._exportingCleanBg) {
+    ctx.fillStyle = `rgba(0,0,0,${(dimPct / 100).toFixed(2)})`;
+    ctx.fillRect(0, 0, dims.w, dims.h);
+  }
 }
 
 function updateCropPreview() {
@@ -740,14 +1681,18 @@ function updateCropPreview() {
   const canvas = document.getElementById("cropCanvas");
   const qual = parseInt(document.getElementById("bgQual").value, 10) / 100;
   document.getElementById("mRes").textContent = `${lastOutW}×${lastOutH}`;
-  document.getElementById("mGpu").textContent = `${((lastOutW * lastOutH * 4) / (1024 * 1024)).toFixed(2)} MB`;
+  document.getElementById("mGpu").textContent = `${((lastOutW * lastOutH * 2) / (1024 * 1024)).toFixed(2)} MB (RGB_565)`;
   if (bgImg) {
+    window._exportingCleanBg = true;
+    drawCropCanvas();
     lastDataUrl = canvas.toDataURL("image/jpeg", qual);
+    window._exportingCleanBg = false;
+    drawCropCanvas();
     const kb = Math.round((lastDataUrl.length * 3) / 4 / 1024);
     document.getElementById("mSize").textContent = `${kb} KB`;
   } else {
     lastDataUrl = "";
-    document.getElementById("mSize").textContent = "0 KB (degradado)";
+    document.getElementById("mSize").textContent = "0 KB";
   }
 }
 
@@ -755,7 +1700,7 @@ async function uploadWallpaper() {
   if (!bgImg || !lastDataUrl) return;
   const btn = document.getElementById("btnUploadBg");
   btn.disabled = true;
-  logTerm(`[WALLPAPER] Subiendo ${lastOutW}x${lastOutH}...`);
+  logTerm(`[WALLPAPER] Uploading ${lastOutW}x${lastOutH}...`);
   try {
     const res = await api("/api/wallpaper/upload", {
       method: "POST",
@@ -764,26 +1709,104 @@ async function uploadWallpaper() {
     logTerm(res.output || res.error);
     if (res.ok) {
       uploadedWallpaperPath = res.remote_path;
-      alert(`Fondo subido (${res.size_kb} KB · ${res.gpu_mb} MB RAM GPU). Ahora pulsa 'Aplicar todo en la TV ahora'.`);
+      showToast(`⬆️ Wallpaper uploaded (${res.size_kb} KB · ${res.gpu_mb} MB GPU). Click Apply now.`, "ok", 5000);
     } else {
-      alert(res.error);
+      showToast(res.error, "err");
     }
   } finally {
     btn.disabled = false;
   }
 }
 
-// ---------------- TV APPS & OPTIMIZER APPLY ----------------
+// ---------------- TV APPS & INTERACTIVE DRAG-REORDER PREVIEW ----------------
 function updatePreviewClock() {
   const now = new Date();
+  const locale = currentLang === "en" ? "en-US" : "es-ES";
+  const clockMode = document.getElementById("optClockMode").value;
   const dateEl = document.getElementById("prevDate");
   const timeEl = document.getElementById("prevTime");
   if (dateEl) {
-    dateEl.textContent = now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    dateEl.textContent = now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
   }
   if (timeEl) {
-    timeEl.textContent = now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const opts = { hour: "2-digit", minute: "2-digit" };
+    if (clockMode === "24") opts.hour12 = false;
+    if (clockMode === "12") opts.hour12 = true;
+    timeEl.textContent = now.toLocaleTimeString(locale, opts);
   }
+}
+
+function renderPreviewApps() {
+  const rowEl = document.getElementById("prevAppsRow");
+  if (!selectedAppsOrder.length) {
+    rowEl.innerHTML = `<div class="tv-tile util" style="grid-column:span 6;">${t("noAppsSelected")}</div>`;
+    return;
+  }
+  rowEl.innerHTML = selectedAppsOrder.slice(0, 12).map((app, i) => `
+    <div class="tv-tile app-draggable${i === 0 ? " focused" : ""}" draggable="true" data-idx="${i}" title="${app.name}">
+      <span>${app.name.replace(/</g, "&lt;")}</span>
+      <button class="tile-rm" type="button" onclick="removeAppFromPreview(${i}, event)" title="Remove">✕</button>
+    </div>
+  `).join("");
+
+  // Wire HTML5 drag-and-drop reorder directly on the 16:9 tiles
+  rowEl.querySelectorAll(".app-draggable").forEach(tile => {
+    tile.addEventListener("dragstart", e => {
+      e.stopPropagation();
+      draggedAppIdx = parseInt(tile.dataset.idx, 10);
+      tile.classList.add("dragging-tile");
+      e.dataTransfer.setData("text/plain", "app:" + draggedAppIdx);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    tile.addEventListener("dragend", () => {
+      draggedAppIdx = -1;
+      tile.classList.remove("dragging-tile");
+      rowEl.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
+    });
+    tile.addEventListener("dragover", e => {
+      if (draggedAppIdx < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      tile.classList.add("drag-over");
+    });
+    tile.addEventListener("dragleave", () => tile.classList.remove("drag-over"));
+    tile.addEventListener("drop", e => {
+      if (draggedAppIdx < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const targetIdx = parseInt(tile.dataset.idx, 10);
+      if (draggedAppIdx !== targetIdx && targetIdx >= 0 && targetIdx < selectedAppsOrder.length) {
+        const [moved] = selectedAppsOrder.splice(draggedAppIdx, 1);
+        selectedAppsOrder.splice(targetIdx, 0, moved);
+        renderPreviewApps();
+        showToast(t("toastAppReordered"), "ok", 2200);
+      }
+      draggedAppIdx = -1;
+    });
+  });
+}
+
+function removeAppFromPreview(idx, ev) {
+  ev.stopPropagation();
+  const removed = selectedAppsOrder.splice(idx, 1)[0];
+  if (removed) {
+    const cb = document.querySelector(`.tv-app-cb[value="${CSS.escape(removed.pkg)}"]`);
+    if (cb) cb.checked = false;
+  }
+  renderPreviewApps();
+}
+
+function onAppCheckboxChange(cb) {
+  const pkg = cb.value;
+  const name = cb.dataset.name || pkg;
+  if (cb.checked) {
+    if (!selectedAppsOrder.some(x => x.pkg === pkg)) {
+      selectedAppsOrder.push({ pkg, name });
+    }
+  } else {
+    selectedAppsOrder = selectedAppsOrder.filter(x => x.pkg !== pkg);
+  }
+  renderPreviewApps();
 }
 
 function updateTvOverlay() {
@@ -792,53 +1815,65 @@ function updateTvOverlay() {
   const showOverlay = document.getElementById("togglePreviewOverlay").checked;
   overlay.classList.toggle("hidden", !showOverlay);
 
-  const showClock = document.getElementById("optClock").checked;
+  const clockMode = document.getElementById("optClockMode").value;
+  const showClock = clockMode !== "0";
   document.getElementById("prevDate").style.display = showClock ? "block" : "none";
   document.getElementById("prevTime").style.display = showClock ? "block" : "none";
+
+  const clockPos = document.getElementById("optClockPos").value || "left";
+  const topRow = document.getElementById("tvTopRow");
+  topRow.className = "tv-top" + (clockPos !== "left" ? " pos-" + clockPos : "");
 
   const sub = document.getElementById("optSubtitle").value.trim();
   const subEl = document.getElementById("prevSubtitle");
   if (sub) {
     subEl.textContent = sub;
+    subEl.classList.remove("placeholder");
     subEl.style.display = "block";
   } else {
-    subEl.style.display = "none";
+    subEl.textContent = t("welcomePreviewHint");
+    subEl.classList.add("placeholder");
+    subEl.style.display = "block";
   }
+
+  // Render quick shortcut icons next to Wi-Fi
+  const iconMap = { bluetooth: "ᛒ", sound: "🔊", picture: "🖼" };
+  const quickSelected = Array.from(document.querySelectorAll(".quick-cb:checked")).map(x => x.value);
+  document.getElementById("prevQuickIcons").innerHTML = quickSelected.map(q =>
+    `<div class="tv-ico" title="${q}">${iconMap[q] || "•"}</div>`
+  ).join("");
 
   const labelEl = document.getElementById("activeGradLabel");
   if (bgImg) {
-    labelEl.textContent = `Fondo: Foto personalizada (${lastOutW}×${lastOutH})`;
+    labelEl.textContent = `${t("bgCustomLbl")} (${lastOutW}×${lastOutH})`;
   } else {
     const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
-    labelEl.textContent = `Fondo: ${g.name} (#${selectedGradient + 1})`;
+    labelEl.textContent = `${t("bgGradLbl")}: ${g.name} (#${selectedGradient + 1})`;
   }
 
-  // Render checked TV apps (or sample apps if TV not synced yet)
-  const allCbs = Array.from(document.querySelectorAll(".tv-app-cb"));
-  let names = [];
-  if (allCbs.length > 0) {
-    names = allCbs.filter(cb => cb.checked).map(cb => cb.dataset.name || cb.value);
-  } else {
-    names = SAMPLE_APPS;
-  }
-  const rowEl = document.getElementById("prevAppsRow");
-  if (!names.length) {
-    rowEl.innerHTML = `<div class="tv-tile util" style="grid-column:span 6;">Ninguna app marcada</div>`;
-  } else {
-    rowEl.innerHTML = names.slice(0, 12).map((n, i) =>
-      `<div class="tv-tile${i === 0 ? " focused" : ""}">${n.replace(/</g, "&lt;")}</div>`
-    ).join("");
-  }
+  renderPreviewApps();
 }
 
 async function loadTvApps() {
   const grid = document.getElementById("tvAppsGrid");
-  grid.innerHTML = `<div style="color:var(--muted);">Leyendo apps instaladas en la TV...</div>`;
+  grid.innerHTML = `<div style="color:var(--muted);">${t("readingApps")}</div>`;
   const res = await api("/api/tv_apps");
   if (!res.ok) { grid.innerHTML = `<div class="alert err">${res.error}</div>`; return; }
-  grid.innerHTML = res.apps.map((a, idx) => `
+
+  hasRealApps = true;
+  const existingPkgs = new Set(res.apps.map(a => a.pkg));
+  // Preserve previous custom order if re-syncing, otherwise default to first 6
+  const kept = selectedAppsOrder.filter(x => existingPkgs.has(x.pkg));
+  if (kept.length > 0 && res.apps.some(a => kept.some(k => k.pkg === a.pkg))) {
+    selectedAppsOrder = kept;
+  } else {
+    selectedAppsOrder = res.apps.slice(0, 6).map(a => ({ pkg: a.pkg, name: a.name }));
+  }
+  const checkedSet = new Set(selectedAppsOrder.map(x => x.pkg));
+
+  grid.innerHTML = res.apps.map(a => `
     <label class="app-chip">
-      <input type="checkbox" class="tv-app-cb" value="${a.pkg}" data-name="${a.name.replace(/"/g, "&quot;")}" ${idx < 6 ? "checked" : ""} onchange="updateTvOverlay()" />
+      <input type="checkbox" class="tv-app-cb" value="${a.pkg}" data-name="${a.name.replace(/"/g, "&quot;")}" ${checkedSet.has(a.pkg) ? "checked" : ""} onchange="onAppCheckboxChange(this)" />
       <span><strong>${a.name}</strong><br/><small style="color:var(--muted); font-size:0.7rem;">${a.pkg}</small></span>
     </label>
   `).join("");
@@ -846,18 +1881,23 @@ async function loadTvApps() {
 }
 
 async function applyOptimizer() {
-  const apps = Array.from(document.querySelectorAll(".tv-app-cb:checked")).map(x => x.value);
+  const apps = selectedAppsOrder.map(x => x.pkg);
+  const quick = Array.from(document.querySelectorAll(".quick-cb:checked")).map(x => x.value);
   const payload = {
     gradient: selectedGradient,
     subtitle: document.getElementById("optSubtitle").value,
-    clock: document.getElementById("optClock").checked,
+    clock: document.getElementById("optClockMode").value,
+    clockpos: document.getElementById("optClockPos").value,
+    dim: parseInt(document.getElementById("optDim").value || "35", 10),
+    quick,
     autotv: document.getElementById("optAutoTv").checked,
     apps,
     wallpaper_path: uploadedWallpaperPath
   };
   const res = await api("/api/optimizer/apply", { method: "POST", body: JSON.stringify(payload) });
   logTerm(`$ ${res.cmd || "am start"}\n${res.output || res.error}`);
-  if (!res.ok) alert(res.error || "Error aplicando configuración.");
+  if (res.ok) showToast(t("toastApplied"), "ok");
+  else showToast(res.error || "Error", "err");
 }
 
 // ---------------- APK INSTALLER ----------------
@@ -872,10 +1912,10 @@ function setupApkDropzone() {
 }
 
 function installApkFile(file) {
-  if (!file || !file.name.endsWith(".apk")) return alert("Selecciona un archivo .apk válido.");
+  if (!file || !file.name.endsWith(".apk")) return showToast("Select a valid .apk file.", "warn");
   const dz = document.getElementById("apkDrop");
   dz.classList.add("busy");
-  dz.innerHTML = `⏳ Instalando <strong>${file.name}</strong>... (no pulses de nuevo)`;
+  dz.innerHTML = `⏳ Installing <strong>${file.name}</strong>...`;
 
   const reader = new FileReader();
   reader.onload = async e => {
@@ -885,10 +1925,10 @@ function installApkFile(file) {
         body: JSON.stringify({ filename: file.name, apk_base64: e.target.result })
       });
       logTerm(`[APK]\n${res.output || res.error}`);
-      alert(res.ok ? "✅ APK instalado y permisos concedidos." : `❌ Error instalando APK:\n${res.output || res.error}`);
+      showToast(res.ok ? "✅ APK installed & permissions granted." : `❌ APK error: ${res.output || res.error}`, res.ok ? "ok" : "err", 5500);
     } finally {
       dz.classList.remove("busy");
-      dz.innerHTML = `📦 Arrastra aquí <strong>optimizer.apk</strong> o haz clic para seleccionarlo<br/><small style="color:var(--muted);">Recuperación automática de firma incompatible + permiso de almacenamiento</small>`;
+      dz.innerHTML = t("apkDropHtml");
     }
   };
   reader.readAsDataURL(file);
@@ -899,6 +1939,7 @@ async function loadDebloatStatus() {
   const res = await api("/api/debloat/status");
   if (!res.ok) return;
   debloatData = res;
+  if (res.ram) renderRamUI(res.ram, null);
   document.getElementById("noBackupWarn").style.display = res.has_backups ? "none" : "block";
   renderDebloatList();
 
@@ -910,7 +1951,7 @@ async function loadDebloatStatus() {
         <div class="pkg-id">${p.reason}</div>
       </div>
     </div>
-  `).join("") || `<div style="color:var(--muted);">Sin datos.</div>`;
+  `).join("") || `<div style="color:var(--muted);">--</div>`;
 }
 
 function renderDebloatList() {
@@ -919,7 +1960,7 @@ function renderDebloatList() {
   const items = debloatData.profiles[prof] || [];
   const el = document.getElementById("debloatList");
   if (!items.length) {
-    el.innerHTML = `<div class="alert">No hay paquetes de este perfil instalados en tu TV.</div>`;
+    el.innerHTML = `<div class="alert">--</div>`;
     return;
   }
   el.innerHTML = items.map(it => `
@@ -929,8 +1970,10 @@ function renderDebloatList() {
         <div class="pkg-id">${it.pkg}</div>
       </div>
       ${it.locked
-        ? `<span class="badge err" title="${it.lock_reason}">🔒 Blindado</span>`
-        : `<button class="${it.disabled ? "ok" : "sec"}" onclick="togglePkg('${it.pkg}','${it.disabled ? "enable" : "disable"}')">${it.disabled ? "Reactivar" : "Desactivar"}</button>`
+        ? (it.disabled
+            ? `<button class="danger" onclick="togglePkg('${it.pkg}','enable')">${t("reEnableCritBtn")}</button>`
+            : `<span class="badge err" title="${it.lock_reason}">${t("lockedBadge")}</span>`)
+        : `<button class="${it.disabled ? "ok" : "sec"}" onclick="togglePkg('${it.pkg}','${it.disabled ? "enable" : "disable"}')">${it.disabled ? t("enableBtn") : t("disableBtn")}</button>`
       }
     </div>
   `).join("");
@@ -938,9 +1981,19 @@ function renderDebloatList() {
 
 async function togglePkg(pkg, action) {
   const res = await api("/api/debloat/toggle", { method: "POST", body: JSON.stringify({ pkg, action }) });
-  logTerm(`[DEBLOAT] ${action} ${pkg} -> ${res.output || res.error}`);
-  if (!res.ok) alert(res.error);
+  const stepTxt = (typeof res.step_delta_mb === "number") ? ` | RAM: ${res.step_delta_mb >= 0 ? "+" : ""}${res.step_delta_mb} MB` : "";
+  logTerm(`[DEBLOAT] ${action} ${pkg} -> ${res.output || res.error}${stepTxt}`);
+  if (!res.ok) showToast(res.error, "err");
+  else showToast(`${action === "disable" ? t("disableBtn") : t("enableBtn")}: ${pkg}${stepTxt}`, "ok");
+  if (res.ram) renderRamUI(res.ram, res.step_delta_mb);
   loadDebloatStatus();
+  if (allPackagesCache.length) {
+    const item = allPackagesCache.find(x => x.pkg === pkg);
+    if (item && res.ok) {
+      item.disabled = (action === "disable");
+      renderAllPackages();
+    }
+  }
 }
 
 async function applyProfileBatch(action) {
@@ -948,15 +2001,18 @@ async function applyProfileBatch(action) {
   const prof = document.getElementById("profileSelect").value;
   const pkgs = (debloatData.profiles[prof] || []).filter(x => !x.locked).map(x => x.pkg);
   if (!pkgs.length) return;
+  const beforeAvail = lastRamInfo ? lastRamInfo.mem_avail_mb : null;
   const res = await api("/api/debloat/batch", { method: "POST", body: JSON.stringify({ packages: pkgs, action }) });
-  logTerm(`[BATCH ${action}] ${pkgs.length} paquetes procesados.`);
+  const stepDelta = (beforeAvail !== null && res.ram) ? (res.ram.mem_avail_mb - beforeAvail) : null;
+  logTerm(`[BATCH ${action}] ${pkgs.length} pkgs.${stepDelta !== null ? ` RAM: ${stepDelta >= 0 ? "+" : ""}${stepDelta} MB` : ""}`);
+  if (res.ram) renderRamUI(res.ram, stepDelta);
   loadDebloatStatus();
 }
 
 async function bisectStart() {
   await loadDebloatStatus();
   if (!debloatData || !debloatData.disabled_packages.length) {
-    document.getElementById("bisectBox").innerHTML = "No hay paquetes desactivados en la TV actualmente.";
+    document.getElementById("bisectBox").textContent = "0 disabled packages.";
     return;
   }
   bisectPool = [...debloatData.disabled_packages];
@@ -969,17 +2025,12 @@ function updateBisectUI() {
   const box = document.getElementById("bisectBox");
   if (bisectPool.length === 1) {
     box.className = "alert err";
-    box.innerHTML = `🎯 <strong>Culpable aislado:</strong> <code>${bisectPool[0]}</code><br/>Pulsa reactivar ese paquete y añádelo a excepciones.`;
+    box.innerHTML = `🎯 <strong>Culprit isolated:</strong> <code>${bisectPool[0]}</code>`;
     return;
   }
   const mid = Math.ceil(bisectPool.length / 2);
-  const halfA = bisectPool.slice(0, mid);
-  const halfB = bisectPool.slice(mid);
   box.className = "alert";
-  box.innerHTML = `
-    Sospechosos restantes: <strong>${bisectPool.length}</strong> (Mitad A: ${halfA.length} · Mitad B: ${halfB.length})<br/>
-    Probando ahora: <strong>${bisectActiveHalf || "Ninguna todavía"}</strong>
-  `;
+  box.innerHTML = `Remaining: <strong>${bisectPool.length}</strong> (A: ${mid} · B: ${bisectPool.length - mid}) · Active: <strong>${bisectActiveHalf || "-"}</strong>`;
 }
 
 async function bisectTestHalf(which) {
@@ -989,21 +2040,22 @@ async function bisectTestHalf(which) {
   bisectActiveHalf = which;
   const toDisable = which === "A" ? halfA : halfB;
   const toEnable = which === "A" ? halfB : halfA;
+  const beforeAvail = lastRamInfo ? lastRamInfo.mem_avail_mb : null;
   const res = await api("/api/bisect/apply", { method: "POST", body: JSON.stringify({ disable: toDisable, enable: toEnable }) });
-  logTerm(`[MITAD ${which}]\n${res.output}`);
+  const stepDelta = (beforeAvail !== null && res.ram) ? (res.ram.mem_avail_mb - beforeAvail) : null;
+  logTerm(`[HALF ${which}]\n${res.output}`);
+  if (res.ram) renderRamUI(res.ram, stepDelta);
   updateBisectUI();
 }
 
 function bisectNarrow(outcome) {
-  if (!bisectActiveHalf) return alert("Primero pulsa 'Probar Mitad A' o 'Probar Mitad B'.");
+  if (!bisectActiveHalf) return showToast("Test Half A or Half B first.", "warn");
   const mid = Math.ceil(bisectPool.length / 2);
   const halfA = bisectPool.slice(0, mid);
   const halfB = bisectPool.slice(mid);
-  if (outcome === "fail") {
-    bisectPool = bisectActiveHalf === "A" ? halfA : halfB;
-  } else {
-    bisectPool = bisectActiveHalf === "A" ? halfB : halfA;
-  }
+  bisectPool = (outcome === "fail")
+    ? (bisectActiveHalf === "A" ? halfA : halfB)
+    : (bisectActiveHalf === "A" ? halfB : halfA);
   bisectActiveHalf = null;
   updateBisectUI();
 }
@@ -1012,37 +2064,73 @@ async function bisectRestoreAll() {
   if (!debloatData) await loadDebloatStatus();
   const pkgs = debloatData ? debloatData.disabled_packages : [];
   if (!pkgs.length) return;
+  const beforeAvail = lastRamInfo ? lastRamInfo.mem_avail_mb : null;
   const res = await api("/api/debloat/batch", { method: "POST", body: JSON.stringify({ packages: pkgs, action: "enable" }) });
-  logTerm(`[RESTAURAR TODO] ${pkgs.length} paquetes reactivados.`);
+  const stepDelta = (beforeAvail !== null && res.ram) ? (res.ram.mem_avail_mb - beforeAvail) : null;
+  logTerm(`[RESTORE ALL] ${pkgs.length} packages.`);
+  if (res.ram) renderRamUI(res.ram, stepDelta);
   loadDebloatStatus();
 }
 
 // ---------------- LAUNCHERS ----------------
+function renderLaunchersData(res) {
+  const el = document.getElementById("launchersList");
+  const statusBox = document.getElementById("launcherStatusBox");
+  const installed = (res.launchers || []).filter(l => l.installed);
+  const rolesTxt = (res.role_holders && res.role_holders.length) ? res.role_holders.join(", ") : "N/A";
+  statusBox.innerHTML = `<div class="alert" style="margin-bottom:0; font-size:0.82rem;">HOME actual (<code>resolve-activity</code>): <strong><code>${res.active_home || "?"}</code></strong> · RoleManager HOME: <code>${rolesTxt}</code></div>`;
+
+  el.innerHTML = installed.map(l => `
+    <div class="pkg-item${l.active ? " active-item" : ""}">
+      <div class="pkg-meta">
+        <div class="pkg-name">
+          ${l.name}
+          ${l.active ? `<span class="badge ok">${t("activeTag")}</span>` : ''}
+          ${l.is_stock ? `<span class="badge">${t("stockTag")}</span>` : ''}
+        </div>
+        <div class="pkg-id">${l.activity} ${l.disabled ? `(${t("disabledTag")})` : ''}</div>
+      </div>
+      ${l.active
+        ? `<button class="sec" disabled style="opacity:0.85; cursor:default; border-color:#16a34a; color:#86efac;">${t("btnIsHome")}</button>`
+        : `<button class="ok" onclick="setLauncher('${l.activity}')">${t("btnSetHome")}</button>`
+      }
+    </div>
+  `).join("") || `<div class="alert">--</div>`;
+}
+
 async function loadLaunchers() {
   const res = await api("/api/launchers");
   if (!res.ok) return;
-  const el = document.getElementById("launchersList");
-  el.innerHTML = res.launchers.filter(l => l.installed).map(l => `
-    <div class="pkg-item">
-      <div class="pkg-meta">
-        <div class="pkg-name">${l.name} ${l.active ? '<span class="badge ok">ACTIVO</span>' : ''} ${l.is_stock ? '<span class="badge">Stock protegido</span>' : ''}</div>
-        <div class="pkg-id">${l.activity} ${l.disabled ? '(desactivado)' : ''}</div>
-      </div>
-      <button class="${l.active ? "sec" : "ok"}" onclick="setLauncher('${l.activity}')">Poner como Inicio</button>
-    </div>
-  `).join("");
+  renderLaunchersData(res);
 }
 
 async function setLauncher(activity) {
+  logTerm(`[LAUNCHER] Solicitando cambio de Inicio a ${activity}...`);
   const res = await api("/api/launchers/set", { method: "POST", body: JSON.stringify({ activity }) });
-  logTerm(`[LAUNCHER] set-home ${activity} -> ${res.output || res.error}`);
-  loadLaunchers();
+  logTerm(`[LAUNCHER]\n${res.output || res.error}`);
+  if (!res.ok) {
+    showToast(res.error || "Error", "err");
+    return;
+  }
+  renderLaunchersData(res);
+  if (res.switched) {
+    showToast(`${t("toastHomeSwitched")} ${res.active_home}`, "ok", 4000);
+  } else {
+    showToast(t("toastHomeNotSwitched"), "warn", 6000);
+    const statusBox = document.getElementById("launcherStatusBox");
+    statusBox.innerHTML += `<div class="alert warn" style="margin-top:8px; margin-bottom:0;">
+      ⚠ <strong>Android mantuvo <code>${res.active_home}</code> como Inicio</strong> a pesar de enviar <code>cmd role</code> y <code>set-home-activity</code>. Pulsa <strong>📸 Capturar y Copiar Snapshot</strong> en la pestaña 1 para ver exactamente cómo está gestionando tu TV el rol HOME.
+    </div>`;
+  }
 }
 
 async function restoreStockLauncher() {
   const res = await api("/api/launchers/restore_stock", { method: "POST", body: "{}" });
   logTerm(`[LAUNCHER STOCK]\n${res.output || res.error}`);
-  loadLaunchers();
+  if (res.ok) {
+    renderLaunchersData(res);
+    showToast(`✅ HOME: ${res.active_home}`, "ok");
+  }
 }
 
 // ---------------- LIVE TERMINAL ----------------
@@ -1059,6 +2147,274 @@ async function sendTermCmd() {
   logTerm(`$ adb ${cmd}`);
   const res = await api("/api/adb/exec", { method: "POST", body: JSON.stringify({ cmd }) });
   logTerm(res.output || res.error || "[OK]");
+}
+
+// ---------------- RAM MONITOR, HELP & PACKAGE EXPLORER ----------------
+function openHelpTab() {
+  const btn = document.getElementById("btn-tab-help");
+  if (btn) showTab("tab-help", btn);
+}
+
+function renderRamUI(ram, stepDeltaMb) {
+  if (!ram || !ram.mem_total_mb) return;
+  lastRamInfo = ram;
+  const deltaSign = ram.delta_mb > 0 ? "+" : "";
+  const badge = document.getElementById("ramHeaderBadge");
+  badge.style.display = "inline-block";
+  badge.className = "badge " + (ram.tier === "good" ? "ok" : ram.tier === "medium" ? "warn" : "err");
+  badge.textContent = `🧠 RAM: ${ram.mem_avail_mb} / ${ram.mem_total_mb} MB (${deltaSign}${ram.delta_mb} MB)`;
+
+  const advText = ram.tier === "low" ? t("ramAdviceLow") : ram.tier === "medium" ? t("ramAdviceMed") : t("ramAdviceGood");
+  const adv = document.getElementById("ramWallpaperAdvice");
+  const cls = ram.tier === "good" ? "ok" : ram.tier === "medium" ? "warn" : "err";
+  adv.className = "alert " + cls;
+  adv.innerHTML = `🧠 <strong>RAM: ${ram.mem_avail_mb} / ${ram.mem_total_mb} MB (${ram.mem_avail_pct}%)</strong> · ${advText}`;
+
+  document.getElementById("ramCurVal").textContent = `${ram.mem_avail_mb} MB`;
+  document.getElementById("ramBaseVal").textContent = `${ram.baseline_avail_mb} MB`;
+  const deltaEl = document.getElementById("ramDeltaVal");
+  deltaEl.textContent = `${deltaSign}${ram.delta_mb} MB`;
+  deltaEl.style.color = ram.delta_mb > 0 ? "#4ade80" : ram.delta_mb < 0 ? "#f87171" : "var(--text)";
+
+  if (typeof stepDeltaMb === "number") {
+    const stepEl = document.getElementById("ramLastStep");
+    stepEl.textContent = `${stepDeltaMb > 0 ? "+" : ""}${stepDeltaMb} MB`;
+    stepEl.style.color = stepDeltaMb > 0 ? "#4ade80" : stepDeltaMb < 0 ? "#f87171" : "var(--text)";
+  }
+
+  const fill = document.getElementById("ramBarFill");
+  fill.style.width = `${Math.max(4, Math.min(100, ram.mem_avail_pct))}%`;
+  fill.className = "ram-bar-fill " + (ram.tier === "good" ? "" : ram.tier);
+  document.getElementById("ramDetailText").textContent = currentLang === "en"
+    ? `Available: ${ram.mem_avail_mb} MB (${ram.mem_avail_pct}%) · Used: ${ram.mem_used_mb} MB · Swap/zRAM: ${ram.swap_used_mb}/${ram.swap_total_mb} MB`
+    : `Disponible: ${ram.mem_avail_mb} MB (${ram.mem_avail_pct} %) · Usada: ${ram.mem_used_mb} MB · Swap/zRAM usado: ${ram.swap_used_mb}/${ram.swap_total_mb} MB`;
+}
+
+async function refreshRam(logIt = false) {
+  const res = await api("/api/ram");
+  if (!res.ok) return;
+  renderRamUI(res.ram, null);
+  if (logIt) {
+    logTerm(`[RAM] Free: ${res.ram.mem_avail_mb}/${res.ram.mem_total_mb} MB (delta: ${res.ram.delta_mb >= 0 ? "+" : ""}${res.ram.delta_mb} MB)`);
+  }
+}
+
+async function resetRamBaseline() {
+  const res = await api("/api/ram/reset_baseline", { method: "POST", body: "{}" });
+  if (!res.ok) return showToast(res.error, "err");
+  renderRamUI(res.ram, 0);
+  logTerm(`[RAM] Baseline reset to ${res.ram.baseline_avail_mb} MB.`);
+}
+
+async function loadAllPackages() {
+  const listEl = document.getElementById("allPackagesList");
+  listEl.innerHTML = `<div style="color:var(--muted);">Loading...</div>`;
+  const res = await api("/api/debloat/all_packages");
+  if (!res.ok) {
+    listEl.innerHTML = `<div class="alert err">${res.error}</div>`;
+    return;
+  }
+  allPackagesCache = res.packages || [];
+  if (res.ram) renderRamUI(res.ram, null);
+  renderAllPackages();
+}
+
+function renderAllPackages() {
+  const listEl = document.getElementById("allPackagesList");
+  const countEl = document.getElementById("allPkgCount");
+  if (!allPackagesCache.length) return;
+  const q = (document.getElementById("pkgSearchInput").value || "").trim().toLowerCase();
+  const mode = document.getElementById("pkgFilterMode").value;
+  const filtered = allPackagesCache.filter(p => {
+    if (mode === "enabled" && p.disabled) return false;
+    if (mode === "disabled" && !p.disabled) return false;
+    if (mode === "safe" && p.locked) return false;
+    if (q && !p.pkg.toLowerCase().includes(q) && !(p.name || "").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  lastFilteredPackages = filtered;
+  const disCount = filtered.filter(x => x.disabled).length;
+  const lockedDisCount = filtered.filter(x => x.locked && x.disabled).length;
+  countEl.innerHTML = currentLang === "en"
+    ? `Showing <strong>${Math.min(filtered.length, 250)}</strong> of <strong>${filtered.length}</strong> packages (TV total: ${allPackagesCache.length} · disabled: ${disCount})${lockedDisCount ? ` · <span style="color:#fca5a5;">⚠ ${lockedDisCount} critical disabled</span>` : ""}.`
+    : `Mostrando <strong>${Math.min(filtered.length, 250)}</strong> de <strong>${filtered.length}</strong> paquetes (total TV: ${allPackagesCache.length} · desactivados: ${disCount})${lockedDisCount ? ` · <span style="color:#fca5a5;">⚠ ${lockedDisCount} crítico(s) desactivado(s)</span>` : ""}.`;
+
+  listEl.innerHTML = filtered.slice(0, 250).map(p => `
+    <div class="pkg-item">
+      <div class="pkg-meta">
+        <div class="pkg-name">${p.name ? p.name + " · " : ""}<code>${p.pkg}</code> ${p.disabled ? `<span class="badge warn">${t("disabledTag")}</span>` : ''}</div>
+        <div class="pkg-id">${p.locked ? "🔒 " + p.lock_reason : (p.is_user ? t("userAppTag") : t("sysAppTag"))}</div>
+      </div>
+      ${p.locked
+        ? (p.disabled
+            ? `<button class="danger" onclick="togglePkg('${p.pkg}','enable')">${t("reEnableCritBtn")}</button>`
+            : `<span class="badge err" title="${p.lock_reason}">${t("lockedBadge")}</span>`)
+        : `<button class="${p.disabled ? "ok" : "sec"}" onclick="togglePkg('${p.pkg}','${p.disabled ? "enable" : "disable"}')">${p.disabled ? t("enableBtn") : t("disableBtn")}</button>`
+      }
+    </div>
+  `).join("") || `<div class="alert">--</div>`;
+}
+
+// ---------------- RESIZABLE TERMINAL ----------------
+function applyTerminalHeight(h) {
+  const pane = document.getElementById("terminalPane");
+  const maxH = Math.round(window.innerHeight * 0.78);
+  const clamped = Math.max(76, Math.min(maxH, Math.round(h)));
+  pane.style.height = clamped + "px";
+  const mainEl = document.querySelector("main");
+  if (mainEl) mainEl.style.paddingBottom = (clamped + 36) + "px";
+  localStorage.setItem("tvopt_term_h", String(clamped));
+}
+
+function setupTerminalResizer() {
+  const resizer = document.getElementById("termResizer");
+  const pane = document.getElementById("terminalPane");
+  const saved = parseInt(localStorage.getItem("tvopt_term_h") || "210", 10);
+  if (!isNaN(saved)) applyTerminalHeight(saved);
+
+  let resizing = false;
+  resizer.addEventListener("pointerdown", e => {
+    resizing = true;
+    resizer.classList.add("dragging");
+    resizer.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  resizer.addEventListener("pointermove", e => {
+    if (!resizing) return;
+    applyTerminalHeight(window.innerHeight - e.clientY);
+  });
+  const stopResize = () => {
+    if (!resizing) return;
+    resizing = false;
+    resizer.classList.remove("dragging");
+  };
+  resizer.addEventListener("pointerup", stopResize);
+  resizer.addEventListener("pointercancel", stopResize);
+  window.addEventListener("resize", () => applyTerminalHeight(pane.getBoundingClientRect().height));
+}
+
+function toggleTerminalSize() {
+  const pane = document.getElementById("terminalPane");
+  const cur = pane.getBoundingClientRect().height;
+  if (cur > 120) {
+    localStorage.setItem("tvopt_term_prev_h", String(Math.round(cur)));
+    applyTerminalHeight(78);
+  } else {
+    const prev = parseInt(localStorage.getItem("tvopt_term_prev_h") || "220", 10);
+    applyTerminalHeight(Math.max(180, prev));
+  }
+}
+
+// ---------------- TOASTS, CLIPBOARD, EXPORT & TERMINAL HISTORY ----------------
+function showToast(msg, type = "info", duration = 3400) {
+  const stack = document.getElementById("toastStack");
+  if (!stack) return;
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transition = "opacity .25s";
+    setTimeout(() => el.remove(), 260);
+  }, duration);
+}
+
+async function copyTextToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+    return ok;
+  }
+}
+
+function flashBtn(id, label) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  const orig = btn.dataset.origLabel || btn.textContent;
+  btn.dataset.origLabel = orig;
+  btn.textContent = label;
+  setTimeout(() => { btn.textContent = orig; }, 1800);
+}
+
+function buildPackagesReportText() {
+  const list = lastFilteredPackages.length ? lastFilteredPackages : allPackagesCache;
+  if (!list.length) return "";
+  const model = deviceInfo ? `${deviceInfo.manufacturer} ${deviceInfo.model} (Android ${deviceInfo.android_version})` : "TV";
+  const ramStr = lastRamInfo ? `${lastRamInfo.mem_avail_mb}/${lastRamInfo.mem_total_mb} MB` : "N/A";
+  const lines = [
+    `# TV Optimizer Studio v${FRONTEND_VERSION} - Package List`,
+    `# Device: ${model} | Free RAM: ${ramStr} | Listed: ${list.length}`,
+    ""
+  ];
+  list.forEach(p => {
+    const st = p.disabled ? (p.locked ? "CRITICAL_DISABLED" : "DISABLED") : (p.locked ? "LOCKED" : "ENABLED");
+    const extra = p.name ? ` (${p.name})` : "";
+    const note = p.locked ? ` — ${p.lock_reason}` : "";
+    lines.push(`[${st}] ${p.pkg}${extra}${note}`);
+  });
+  return lines.join("\n");
+}
+
+async function copyPackagesList() {
+  if (!allPackagesCache.length) await loadAllPackages();
+  const text = buildPackagesReportText();
+  if (!text) return showToast(t("toastConnectFirst"), "warn");
+  const ok = await copyTextToClipboard(text);
+  if (ok) {
+    flashBtn("btnCopyPkgs", t("copiedBtn"));
+    const n = (lastFilteredPackages.length || allPackagesCache.length);
+    showToast(`📋 ${n} ${t("toastPkgsCopied")}`, "ok");
+  } else {
+    showToast("Clipboard permission denied.", "err");
+  }
+}
+
+async function exportPackagesTxt() {
+  if (!allPackagesCache.length) await loadAllPackages();
+  const text = buildPackagesReportText();
+  if (!text) return showToast(t("toastConnectFirst"), "warn");
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  const model = deviceInfo ? deviceInfo.model.replace(/[^A-Za-z0-9_-]+/g, "_") : "tv";
+  a.href = URL.createObjectURL(blob);
+  a.download = `packages_${model}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`⬇️ Exported packages_${model}.txt`, "ok");
+}
+
+function handleTermKey(event) {
+  const inp = document.getElementById("termInput");
+  if (event.key === "Enter") {
+    const val = inp.value.trim();
+    if (val) {
+      termHistory.unshift(val);
+      if (termHistory.length > 40) termHistory.pop();
+      termHistIdx = -1;
+    }
+    sendTermCmd();
+  } else if (event.key === "ArrowUp") {
+    if (!termHistory.length) return;
+    event.preventDefault();
+    termHistIdx = Math.min(termHistory.length - 1, termHistIdx + 1);
+    inp.value = termHistory[termHistIdx];
+  } else if (event.key === "ArrowDown") {
+    if (!termHistory.length) return;
+    event.preventDefault();
+    termHistIdx = Math.max(-1, termHistIdx - 1);
+    inp.value = termHistIdx >= 0 ? termHistory[termHistIdx] : "";
+  }
 }
 
 init();

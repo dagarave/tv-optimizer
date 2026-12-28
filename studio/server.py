@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TV Optimizer Studio v3.0.0 - Local Web Backend (Pure Python 3 stdlib)
+TV Optimizer Studio v3.3.3 - Local Web Backend (Pure Python 3 stdlib)
 Features:
 - Hard-Lock protection for critical system, remote (CH LIST / Power / BT), and launcher packages
 - 100% reversible debloat (pm disable-user --user 0 / pm enable --user 0; NEVER pm uninstall on system apps)
@@ -25,7 +25,7 @@ import tempfile
 import threading
 import urllib.parse
 
-VERSION = "3.0.0"
+VERSION = "3.3.3"
 HOST = "127.0.0.1"
 PORT = 8765
 
@@ -39,6 +39,7 @@ STATE = {
     "adb_path": None,
     "adb_version": "",
     "device_info": {},
+    "baseline_mem_avail_mb": None,
 }
 STATE_LOCK = threading.Lock()
 
@@ -52,14 +53,33 @@ HARD_LOCK_UNIVERSAL = {
     "com.android.bluetooth": "Stack Bluetooth del mando",
     "com.android.providers.tv": "Base de datos de canales TDT",
     "com.android.providers.settings": "Proveedor de ajustes",
+    "com.android.providers.media": "Almacenamiento multimedia (fondos y apps)",
+    "com.android.providers.media.module": "Módulo de almacenamiento multimedia",
+    "com.android.providers.downloads": "Gestor de descargas del sistema",
+    "com.android.externalstorage": "Acceso a almacenamiento interno (/sdcard)",
+    "com.android.shell": "Consola ADB (desactivarlo corta la conexión con el PC)",
+    "com.android.packageinstaller": "Instalador de paquetes APK",
+    "com.google.android.packageinstaller": "Instalador de paquetes Google",
+    "com.android.permissioncontroller": "Controlador de permisos Android",
+    "com.google.android.permissioncontroller": "Controlador de permisos Google",
+    "com.android.inputdevices": "Controlador de dispositivos de entrada / mandos",
+    "com.android.keychain": "Almacén de certificados SSL/HTTPS",
+    "com.android.certinstaller": "Instalador de certificados",
+    "com.android.se": "Elemento seguro del sistema",
     "com.android.vending": "Google Play Store",
     "com.google.android.gms": "Google Play Services",
     "com.google.android.gsf": "Google Services Framework",
+    "com.google.android.webview": "Motor WebView (inicio de sesión en apps)",
+    "com.google.android.ext.services": "Servicios extendidos de Android",
+    "com.google.android.ext.shared": "Librerías compartidas de Android",
+    "com.google.android.modulemetadata": "Metadatos de módulos del sistema",
     "com.google.android.tungsten.setupwraith": "Configuración y contraseñas Wi-Fi",
     "com.google.android.inputmethod.latin": "Teclado en pantalla Gboard",
     "com.google.android.tv.remote.service": "Servicio de mando virtual / Android TV Remote",
     "com.android.tv.frameworkpackagestubs": "Stubs del framework TV",
+    "com.google.android.tv.frameworkpackagestubs": "Stubs del framework Google Android TV",
     "com.android.networkstack": "Pila de red Wi-Fi/Ethernet",
+    "com.optimizer.tvhome": "Launcher TV Optimizer (app activa)",
 }
 
 HARD_LOCK_LAUNCHERS = {
@@ -70,7 +90,9 @@ HARD_LOCK_LAUNCHERS = {
 HARD_LOCK_BRANDS = {
     # Xiaomi / Redmi / Mi TV (MediaTek) - protege CH LIST, Power/STR, BT y TDT
     "com.mitv.tvhome.atv": "Xiaomi PatchWall / gestor de botón CH LIST y accesos del mando",
+    "com.mitv.tvhome.michannel": "Xiaomi Mi Channel / gestor directo del botón CH LIST (lista de canales)",
     "com.mitv.tvhome": "Xiaomi TV Home / accesos del mando",
+    "com.xiaomi.mitv.tvmanager": "TV Manager Xiaomi (menús rápidos y eventos del mando en MiTV-MSSP2)",
     "com.mitv.dream": "Cadena de suspensión y salvapantallas Xiaomi (Power/Standby)",
     "com.xiaomi.mitv.aod.screensaver": "Salvapantallas AOD Xiaomi (Standby)",
     "com.xiaomi.mitv.hyper.screensaver": "Salvapantallas HyperOS Xiaomi (Standby)",
@@ -80,6 +102,10 @@ HARD_LOCK_BRANDS = {
     "com.mediatek.wwtv.tvcenter": "Sintonizador TDT y lista de canales MediaTek (CH LIST)",
     "com.mediatek.tvinput": "Entradas HDMI / TDT MediaTek",
     "com.mediatek.hotkey.dispatcher": "Despachador de teclas físicas MediaTek (CH LIST / TV / Input)",
+    "com.mediatek.tvinputservice.arbitratorservice": "Árbitro de sintonizador y entradas HDMI/TDT MediaTek",
+    "com.mediatek.tv.agent": "Agente de hardware TV MediaTek",
+    "com.mediatek.network": "Controlador de red MediaTek",
+    "mitv.service": "Servicio base del sistema Xiaomi Mi TV",
     "com.xiaomi.mitv.updateservice": "Servicio de firmware/reposo estable en MiTV-MSSP2",
     # TCL
     "com.tcl.tv": "Sintonizador y control TV TCL",
@@ -121,6 +147,10 @@ DEBLOAT_PROFILES = {
         {"pkg": "com.google.android.syncadapters.calendar", "name": "Sincronizador de Calendario", "risk": "safe"},
         {"pkg": "com.android.printspooler", "name": "Cola de impresión", "risk": "safe"},
         {"pkg": "com.google.android.marvin.talkback", "name": "TalkBack (solo si no usas lector de pantalla)", "risk": "safe"},
+        {"pkg": "com.google.android.partnersetup", "name": "Google Partner Setup (solo primer arranque)", "risk": "safe"},
+        {"pkg": "com.google.android.tts", "name": "Síntesis de voz Google TTS (si no usas voz)", "risk": "safe"},
+        {"pkg": "com.google.android.katniss", "name": "Asistente de Google / Voz (ahorra 30-60 MB RAM)", "risk": "safe"},
+        {"pkg": "com.google.android.youtube.tvmusic", "name": "YouTube Music (si no lo usas)", "risk": "safe"},
     ],
     "xiaomi": [
         {"pkg": "com.miui.tv.analytics", "name": "Telemetría MIUI TV", "risk": "safe"},
@@ -330,6 +360,11 @@ def is_protected_package(pkg):
     pkg = (pkg or "").strip()
     if pkg in ALL_HARD_LOCK:
         return True, ALL_HARD_LOCK[pkg]
+    # Protect Android RRO resource overlays (0 MB RAM savings, high risk of breaking UI/Wi-Fi/BT)
+    if "auto_generated_rro" in pkg or pkg.endswith(".rro") or pkg.startswith("com.google.android.overlay."):
+        return True, "Overlay de recursos del sistema (0 MB RAM · no tocar)"
+    if pkg.startswith("com.android.networkstack") or pkg.startswith("com.android.wifi.resources"):
+        return True, "Pila de red y recursos Wi-Fi (protegido)"
     # Prefix guards for critical hardware/tuner frameworks
     protected_prefixes = (
         "com.sony.dtv.braviasync",
@@ -384,6 +419,67 @@ def detect_brand_profile(manufacturer, brand, model):
     return "universal"
 
 
+def get_ram_info(reset_baseline=False):
+    """Read live RAM stats from /proc/meminfo and compute delta against session baseline."""
+    mem = run_adb(["shell", "cat", "/proc/meminfo"], timeout=8)
+    mem_total_mb = 0
+    mem_avail_mb = 0
+    mem_free_mb = 0
+    swap_total_mb = 0
+    swap_free_mb = 0
+    if mem["ok"]:
+        text = mem["stdout"]
+        def _kb(name):
+            m = re.search(rf"{name}:\s+(\d+)\s+kB", text)
+            return int(m.group(1)) if m else 0
+        mem_total_mb = round(_kb("MemTotal") / 1024)
+        avail_kb = _kb("MemAvailable")
+        free_kb = _kb("MemFree")
+        buffers_kb = _kb("Buffers")
+        cached_kb = _kb("Cached")
+        if avail_kb <= 0:
+            avail_kb = free_kb + buffers_kb + cached_kb
+        mem_avail_mb = round(avail_kb / 1024)
+        mem_free_mb = round(free_kb / 1024)
+        swap_total_mb = round(_kb("SwapTotal") / 1024)
+        swap_free_mb = round(_kb("SwapFree") / 1024)
+
+    mem_used_mb = max(0, mem_total_mb - mem_avail_mb)
+    avail_pct = round((mem_avail_mb / mem_total_mb) * 100, 1) if mem_total_mb > 0 else 0.0
+
+    with STATE_LOCK:
+        if reset_baseline or STATE["baseline_mem_avail_mb"] is None:
+            if mem_total_mb > 0:
+                STATE["baseline_mem_avail_mb"] = mem_avail_mb
+        baseline = STATE["baseline_mem_avail_mb"]
+
+    delta_mb = (mem_avail_mb - baseline) if (baseline is not None and mem_total_mb > 0) else 0
+
+    if mem_avail_mb < 250:
+        tier = "low"
+        advice = "RAM justa (<250 MB libres): recomendable usar degradado ligero (0 MB) o modo Ultra-Lite 540p."
+    elif mem_avail_mb < 450:
+        tier = "medium"
+        advice = "RAM moderada (250–450 MB libres): puedes poner foto en modo Eco 720p (aprox. 1,8 MB en RGB_565)."
+    else:
+        tier = "good"
+        advice = "RAM holgada (>450 MB libres): puedes usar foto personalizada en 1080p sin afectar fluidez."
+
+    return {
+        "mem_total_mb": mem_total_mb,
+        "mem_avail_mb": mem_avail_mb,
+        "mem_used_mb": mem_used_mb,
+        "mem_free_mb": mem_free_mb,
+        "mem_avail_pct": avail_pct,
+        "swap_total_mb": swap_total_mb,
+        "swap_used_mb": max(0, swap_total_mb - swap_free_mb),
+        "baseline_avail_mb": baseline if baseline is not None else mem_avail_mb,
+        "delta_mb": delta_mb,
+        "tier": tier,
+        "advice": advice,
+    }
+
+
 def get_device_info():
     props = {}
     for key in (
@@ -399,16 +495,9 @@ def get_device_info():
     wm = run_adb(["shell", "wm", "size"], timeout=8)
     res_info = parse_wm_size(wm["stdout"] if wm["ok"] else "")
 
-    mem = run_adb(["shell", "cat", "/proc/meminfo"], timeout=8)
-    mem_total_mb = 0
-    mem_avail_mb = 0
-    if mem["ok"]:
-        mt = re.search(r"MemTotal:\s+(\d+)\s+kB", mem["stdout"])
-        ma = re.search(r"MemAvailable:\s+(\d+)\s+kB", mem["stdout"])
-        if mt:
-            mem_total_mb = round(int(mt.group(1)) / 1024)
-        if ma:
-            mem_avail_mb = round(int(ma.group(1)) / 1024)
+    ram = get_ram_info()
+    mem_total_mb = ram["mem_total_mb"]
+    mem_avail_mb = ram["mem_avail_mb"]
 
     home_res = run_adb(
         ["shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.HOME", "-a", "android.intent.action.MAIN"],
@@ -435,6 +524,7 @@ def get_device_info():
         "brand_profile": brand_profile,
         "mem_total_mb": mem_total_mb,
         "mem_avail_mb": mem_avail_mb,
+        "ram": ram,
         "active_home": active_home,
         "resolution": res_info,
     }
@@ -516,6 +606,36 @@ def get_tv_apps():
     return apps
 
 
+def query_home_activities():
+    """Return ordered dict of registered HOME activities (pkg -> pkg/activity) from PackageManager."""
+    res = run_adb(
+        ["shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME"],
+        timeout=10,
+    )
+    found = {}
+    if res["ok"]:
+        for ln in res["stdout"].splitlines():
+            ln = ln.strip()
+            if "/" in ln and not ln.startswith("priority") and not ln.startswith("Activity") and " " not in ln:
+                pkg = ln.split("/", 1)[0].strip()
+                if pkg and pkg not in found:
+                    found[pkg] = ln
+    return found
+
+
+def get_home_role_holders():
+    """Query Android 10/11+ RoleManager for android.app.role.HOME holders."""
+    res = run_adb(["shell", "cmd", "role", "get-role-holders", "--user", "0", "android.app.role.HOME"], timeout=8)
+    if not res["ok"]:
+        res = run_adb(["shell", "cmd", "role", "get-role-holders", "android.app.role.HOME"], timeout=8)
+    if not res["ok"]:
+        return []
+    out = res["stdout"].strip()
+    if not out or "unknown" in out.lower() or "error" in out.lower():
+        return []
+    return [x.strip() for x in re.split(r"[,\s]+", out) if x.strip() and "." in x]
+
+
 def get_installed_launchers():
     all_pkgs, disabled_pkgs, _ = list_packages_sets()
     home_res = run_adb(
@@ -524,25 +644,57 @@ def get_installed_launchers():
     )
     active_home = ""
     if home_res["ok"]:
-        lines = [ln.strip() for ln in home_res["stdout"].splitlines() if ln.strip()]
+        lines = [ln.strip() for ln in home_res["stdout"].splitlines() if ln.strip() and "/" in ln]
         if lines:
             active_home = lines[-1]
 
+    role_holders = get_home_role_holders()
+    queried_homes = query_home_activities()
+
+    seen = set()
     items = []
-    for pkg, act, label in KNOWN_LAUNCHERS:
+
+    # 1. Include known launchers first (preferring exact queried activity if present)
+    for pkg, default_act, label in KNOWN_LAUNCHERS:
+        seen.add(pkg)
         installed = pkg in all_pkgs
         disabled = pkg in disabled_pkgs
         is_stock = pkg in HARD_LOCK_LAUNCHERS
+        exact_act = queried_homes.get(pkg, f"{pkg}/{default_act}")
+        is_active = bool(active_home and active_home.startswith(pkg + "/"))
         items.append({
             "pkg": pkg,
-            "activity": f"{pkg}/{act}",
+            "activity": exact_act,
             "name": label,
             "installed": installed,
             "disabled": disabled,
-            "active": active_home.startswith(pkg + "/"),
+            "active": is_active,
             "is_stock": is_stock,
+            "is_role_holder": pkg in role_holders,
         })
-    return {"active_home": active_home, "launchers": items}
+
+    # 2. Include any other third-party/OEM HOME launcher detected on any TV brand
+    for pkg, exact_act in sorted(queried_homes.items()):
+        if pkg in seen or pkg in ("android", "com.android.settings"):
+            continue
+        seen.add(pkg)
+        label = KNOWN_APP_NAMES.get(pkg, pkg)
+        items.append({
+            "pkg": pkg,
+            "activity": exact_act,
+            "name": label,
+            "installed": True,
+            "disabled": pkg in disabled_pkgs,
+            "active": bool(active_home and active_home.startswith(pkg + "/")),
+            "is_stock": pkg in HARD_LOCK_LAUNCHERS,
+            "is_role_holder": pkg in role_holders,
+        })
+
+    return {
+        "active_home": active_home,
+        "role_holders": role_holders,
+        "launchers": items,
+    }
 
 
 def build_safe_am_start_cmd(params):
@@ -558,6 +710,113 @@ def build_safe_am_start_cmd(params):
     # Single shell string with POSIX quoting so Android /system/bin/sh preserves spaces & UTF-8
     shell_str = " ".join(shlex.quote(p) for p in parts)
     return ["shell", shell_str]
+
+
+def build_debug_snapshot():
+    """Collect a comprehensive, multipurpose diagnostic snapshot for any Android TV / Google TV."""
+    info = get_device_info()
+    ram = info.get("ram") or get_ram_info()
+    all_pkgs, disabled_pkgs, user_pkgs = list_packages_sets()
+    launchers_info = get_installed_launchers()
+
+    acc = run_adb(["shell", "settings", "get", "secure", "enabled_accessibility_services"], timeout=8)
+    wake = run_adb(["shell", "getprop", "bluetooth.wake_up_rc"], timeout=8)
+
+    # Check TV Optimizer APK status & version
+    opt_pkg = "com.optimizer.tvhome"
+    opt_installed = opt_pkg in all_pkgs
+    opt_disabled = opt_pkg in disabled_pkgs
+    opt_ver = "N/A"
+    opt_storage_perm = "N/A"
+    if opt_installed:
+        dp = run_adb(["shell", "dumpsys", "package", opt_pkg], timeout=10)
+        if dp["ok"]:
+            vn = re.search(r"versionName=([^\s]+)", dp["stdout"])
+            vc = re.search(r"versionCode=(\d+)", dp["stdout"])
+            opt_ver = f"{vn.group(1) if vn else '?'} (code {vc.group(1) if vc else '?'})"
+            m_perm = re.search(r"android\.permission\.READ_EXTERNAL_STORAGE:\s+granted=(true|false)", dp["stdout"])
+            if m_perm:
+                opt_storage_perm = "granted" if m_perm.group(1) == "true" else "denied"
+
+    cast_pkg = "com.google.android.apps.mediashell"
+    cast_status = "NOT_INSTALLED"
+    if cast_pkg in all_pkgs:
+        cast_status = "DISABLED" if cast_pkg in disabled_pkgs else "ACTIVE"
+
+    # Build brand-aware critical status table
+    brand_critical = [
+        "com.google.android.tvlauncher",
+        "com.google.android.apps.tv.launcherx",
+        "com.google.android.apps.mediashell",
+    ]
+    if info.get("brand_profile") == "xiaomi":
+        brand_critical += [
+            "com.mitv.tvhome.michannel",
+            "com.mitv.tvhome.atv",
+            "com.mediatek.wwtv.tvcenter",
+            "com.mediatek.hotkey.dispatcher",
+            "com.mitv.dream",
+            "com.mi.bluetooth",
+            "com.xiaomi.mitv.tvmanager",
+            "com.xiaomi.mitv.updateservice",
+            "com.xiaomi.android.tvsetup.partnercustomizer",
+        ]
+
+    crit_map = {}
+    for p in brand_critical:
+        if p in all_pkgs:
+            crit_map[p] = "DISABLED" if p in disabled_pkgs else "ACTIVE"
+
+    res = info.get("resolution", {})
+    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = [
+        f"=== TV Optimizer Studio v{VERSION} · Debug Snapshot ({ts}) ===",
+        f"ADB: v{STATE.get('adb_version', '?')} | Target: {STATE.get('target', '?')}",
+        f"Device: {info.get('manufacturer')} {info.get('model')} (Brand: {info.get('brand')}, Profile: {info.get('brand_profile')})",
+        f"OS: Android {info.get('android_version')} (SDK {info.get('sdk')}) | UI: {res.get('ui_width')}x{res.get('ui_height')} (Cap: {res.get('max_wallpaper_width')}x{res.get('max_wallpaper_height')})",
+        f"RAM: {ram.get('mem_avail_mb')}/{ram.get('mem_total_mb')} MB free ({ram.get('mem_avail_pct')}%) | Baseline: {ram.get('baseline_avail_mb')} MB | Delta: {ram.get('delta_mb'):+d} MB | Swap: {ram.get('swap_used_mb')}/{ram.get('swap_total_mb')} MB",
+        f"Active HOME (resolve-activity): {launchers_info.get('active_home') or '(unknown)'}",
+        f"HOME Role Holders (RoleManager): {', '.join(launchers_info.get('role_holders') or []) or '(empty / N/A)'}",
+        f"TV Optimizer ({opt_pkg}): {'INSTALLED' if opt_installed else 'NOT_INSTALLED'}{' (DISABLED!)' if opt_disabled else ''} | Ver: {opt_ver} | StoragePerm: {opt_storage_perm}",
+        f"Chromecast ({cast_pkg}): {cast_status}",
+        f"Accessibility: {acc['stdout'] or 'null'}",
+        f"Wake-on-BLE MAC: {wake['stdout'] or '(empty / N/A)'}",
+        "",
+        "Installed Launchers:",
+    ]
+    for l in launchers_info.get("launchers", []):
+        if l.get("installed"):
+            st = "ACTIVE" if l.get("active") else ("DISABLED" if l.get("disabled") else "ENABLED")
+            lines.append(f"  - [{st}] {l['activity']} ({l['name']})")
+
+    lines.append("")
+    lines.append("Key Services Status:")
+    for k, v in crit_map.items():
+        lines.append(f"  - [{v}] {k}")
+
+    sorted_dis = sorted(disabled_pkgs)
+    lines.append("")
+    lines.append(f"Disabled Packages ({len(sorted_dis)}):")
+    if sorted_dis:
+        for p in sorted_dis:
+            locked, _ = is_protected_package(p)
+            lines.append(f"  - {p}{' [LOCKED!]' if locked else ''}")
+    else:
+        lines.append("  (none - 0 disabled packages)")
+
+    return {
+        "timestamp": ts,
+        "device": info,
+        "ram": ram,
+        "active_home": launchers_info.get("active_home", ""),
+        "optimizer": {"installed": opt_installed, "disabled": opt_disabled, "version": opt_ver, "storage_perm": opt_storage_perm},
+        "chromecast": cast_status,
+        "accessibility": acc["stdout"] or "null",
+        "wake_up_rc": wake["stdout"] or "",
+        "disabled_packages": sorted_dis,
+        "critical_packages": crit_map,
+        "report_text": "\n".join(lines),
+    }
 
 
 def get_backups_list():
@@ -590,12 +849,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass  # Keep console clean
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
     def send_json(self, payload, status=200):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -635,6 +899,28 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
             return self.send_json({"ok": True, "apps": get_tv_apps()})
 
+        if path == "/api/ram":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            return self.send_json({"ok": True, "ram": get_ram_info()})
+
+        if path == "/api/debloat/all_packages":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            all_pkgs, disabled_pkgs, user_pkgs = list_packages_sets()
+            items = []
+            for pkg in sorted(all_pkgs):
+                locked, reason = is_protected_package(pkg)
+                items.append({
+                    "pkg": pkg,
+                    "name": KNOWN_APP_NAMES.get(pkg, ""),
+                    "disabled": pkg in disabled_pkgs,
+                    "is_user": pkg in user_pkgs,
+                    "locked": locked,
+                    "lock_reason": reason,
+                })
+            return self.send_json({"ok": True, "packages": items, "total": len(items), "ram": get_ram_info()})
+
         if path == "/api/debloat/status":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
@@ -670,6 +956,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "disabled_packages": sorted(disabled_pkgs),
                 "protected_present": protected_present,
                 "has_backups": len(get_backups_list()) > 0,
+                "ram": get_ram_info(),
             })
 
         if path == "/api/launchers":
@@ -680,6 +967,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if path == "/api/backups":
             return self.send_json({"ok": True, "backups": get_backups_list()})
 
+        if path == "/api/debug/snapshot":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            snap = build_debug_snapshot()
+            return self.send_json({"ok": True, **snap})
+
         if path == "/api/diagnostics/xiaomi":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
@@ -688,7 +981,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             home = run_adb(["shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.HOME", "-a", "android.intent.action.MAIN"], timeout=8)
             all_pkgs, dis_pkgs, _ = list_packages_sets()
             critical_checks = {}
-            for p in ("com.google.android.tvlauncher", "com.mitv.tvhome.atv", "com.mediatek.wwtv.tvcenter", "com.mediatek.hotkey.dispatcher", "com.mitv.dream"):
+            for p in (
+                "com.mitv.tvhome.michannel",
+                "com.mitv.tvhome.atv",
+                "com.mediatek.wwtv.tvcenter",
+                "com.mediatek.hotkey.dispatcher",
+                "com.google.android.tvlauncher",
+                "com.mitv.dream",
+                "com.xiaomi.mitv.tvmanager",
+                "com.xiaomi.mitv.updateservice",
+                "com.xiaomi.android.tvsetup.partnercustomizer",
+                "com.google.android.apps.mediashell",
+            ):
                 if p in all_pkgs:
                     critical_checks[p] = "DESACTIVADO ⚠️" if p in dis_pkgs else "ACTIVO ✅"
                 else:
@@ -700,6 +1004,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "active_home": home["stdout"].splitlines()[-1] if home["ok"] and home["stdout"] else "desconocido",
                 "critical_packages": critical_checks,
             })
+
+        if path in ("/", "/index.html"):
+            idx_file = os.path.join(BASE_DIR, "index.html")
+            if os.path.isfile(idx_file):
+                with open(idx_file, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
 
         return super().do_GET()
 
@@ -745,6 +1061,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
             with STATE_LOCK:
                 STATE["target"] = target
+                STATE["baseline_mem_avail_mb"] = None
 
             info = get_device_info()
             return self.send_json({
@@ -753,6 +1070,81 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "output": res["output"],
                 "info": info,
                 "has_backups": len(get_backups_list()) > 0,
+            })
+
+        if path == "/api/diagnostics/fix_xiaomi":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            all_pkgs, disabled_pkgs, _ = list_packages_sets()
+            critical_list = [
+                "com.mitv.tvhome.michannel",
+                "com.mitv.tvhome.atv",
+                "com.mediatek.wwtv.tvcenter",
+                "com.mediatek.hotkey.dispatcher",
+                "com.mediatek.tvinput",
+                "com.mediatek.tvinputservice.arbitratorservice",
+                "com.mitv.dream",
+                "com.mi.bluetooth",
+                "com.xiaomi.mitv.tvmanager",
+                "com.xiaomi.mitv.updateservice",
+                "com.xiaomi.android.tvsetup.partnercustomizer",
+                "com.google.android.apps.mediashell",
+                "com.google.android.tvlauncher",
+                "com.google.android.apps.tv.launcherx",
+            ]
+            logs = []
+            re_enabled = 0
+            for pkg in critical_list:
+                if pkg in disabled_pkgs:
+                    r = run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=10)
+                    logs.append(f"[FIX] enable {pkg}: {r['output']}")
+                    if r["ok"]:
+                        re_enabled += 1
+                elif pkg not in all_pkgs and pkg in ("com.google.android.tvlauncher", "com.google.android.apps.mediashell"):
+                    # Only run install-existing if package was actually missing/uninstalled earlier
+                    r_ins = run_adb(["shell", "cmd", "package", "install-existing", pkg], timeout=10)
+                    if "installed" in r_ins["output"].lower():
+                        r = run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=10)
+                        logs.append(f"[FIX] restore {pkg}: {r_ins['output']} | {r['output']}")
+                        re_enabled += 1
+            if not logs:
+                logs.append("[OK] Todos los paquetes críticos presentes ya estaban activos (no se modificó el launcher).")
+            return self.send_json({
+                "ok": True,
+                "count": re_enabled,
+                "output": "\n".join(logs),
+                "ram": get_ram_info(),
+            })
+
+        if path == "/api/debug/logcat_clear":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            r = run_adb(["logcat", "-c"], timeout=10)
+            return self.send_json({"ok": r["ok"], "output": r["output"] or "[OK] Logcat buffer cleared."})
+
+        if path == "/api/debug/logcat":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            mode = (data.get("mode") or "relevant").strip().lower()
+            lines_req = max(40, min(300, int(data.get("lines", 140))))
+            r = run_adb(["shell", "logcat", "-d", "-v", "time", "-t", str(lines_req)], timeout=15)
+            raw_out = r["stdout"] if r["ok"] else r["output"]
+            if mode == "relevant" and r["ok"]:
+                keywords = (
+                    "keyevent", "keycode", "channel", "hotkey", "tvinput", "tvcenter",
+                    "powermanager", "suspend", "wakeup", "wake_up", "bluetooth", "mediashell",
+                    "cast", "tvhome", "optimizer", "ansub", "activitytaskmanager", "activitymanager",
+                    "windowmanager", "fatal", "exception", "error", "mitv", "tvlauncher"
+                )
+                filtered = [ln for ln in raw_out.splitlines() if any(k in ln.lower() for k in keywords)]
+                final_txt = "\n".join(filtered[-90:]) if filtered else raw_out
+            else:
+                final_txt = raw_out
+            return self.send_json({
+                "ok": r["ok"],
+                "mode": mode,
+                "line_count": len(final_txt.splitlines()) if final_txt else 0,
+                "logcat": final_txt or "(vacío)",
             })
 
         if path == "/api/backup/create":
@@ -801,6 +1193,11 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
             return self.send_json({"ok": True, "restored_count": len(to_enable), "output": "\n".join(logs) or "Nada que restaurar."})
 
+        if path == "/api/ram/reset_baseline":
+            if not STATE["target"]:
+                return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            return self.send_json({"ok": True, "ram": get_ram_info(reset_baseline=True)})
+
         if path == "/api/debloat/toggle":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
@@ -809,6 +1206,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if not pkg or not re.match(r"^[A-Za-z0-9._-]+$", pkg):
                 return self.send_json({"ok": False, "error": "Nombre de paquete inválido."}, 400)
 
+            ram_before = get_ram_info()
             if action == "disable":
                 locked, reason = is_protected_package(pkg)
                 if locked:
@@ -817,11 +1215,22 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         "blocked": True,
                         "error": f"🔒 BLOQUEADO por Hard-Lock ({pkg}): {reason}",
                     }, 403)
-                # ALWAYS reversible disable-user, NEVER pm uninstall
+                # ALWAYS reversible disable-user + force-stop to release resident RAM immediately
                 r = run_adb(["shell", "pm", "disable-user", "--user", "0", pkg], timeout=12)
+                if r["ok"]:
+                    run_adb(["shell", "am", "force-stop", pkg], timeout=8)
             else:
                 r = run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=12)
-            return self.send_json({"ok": r["ok"], "pkg": pkg, "action": action, "output": r["output"]})
+            ram_after = get_ram_info()
+            step_delta = ram_after["mem_avail_mb"] - ram_before["mem_avail_mb"]
+            return self.send_json({
+                "ok": r["ok"],
+                "pkg": pkg,
+                "action": action,
+                "output": r["output"],
+                "ram": ram_after,
+                "step_delta_mb": step_delta,
+            })
 
         if path == "/api/debloat/batch":
             if not STATE["target"]:
@@ -840,10 +1249,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         blocked.append({"pkg": pkg, "reason": reason})
                         continue
                     r = run_adb(["shell", "pm", "disable-user", "--user", "0", pkg], timeout=10)
+                    if r["ok"]:
+                        run_adb(["shell", "am", "force-stop", pkg], timeout=8)
                 else:
                     r = run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=10)
                 results.append({"pkg": pkg, "ok": r["ok"], "output": r["output"]})
-            return self.send_json({"ok": True, "results": results, "blocked": blocked})
+            return self.send_json({"ok": True, "results": results, "blocked": blocked, "ram": get_ram_info()})
 
         if path == "/api/bisect/apply":
             """Binary search isolator: enable `enable_list` and safely disable `disable_list`."""
@@ -863,8 +1274,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         logs.append(f"[🔒 ] {pkg}: omitido ({reason})")
                         continue
                     r = run_adb(["shell", "pm", "disable-user", "--user", "0", pkg], timeout=10)
+                    if r["ok"]:
+                        run_adb(["shell", "am", "force-stop", pkg], timeout=8)
                     logs.append(f"[OFF] {pkg}: {r['output']}")
-            return self.send_json({"ok": True, "output": "\n".join(logs)})
+            return self.send_json({"ok": True, "output": "\n".join(logs), "ram": get_ram_info()})
 
         if path == "/api/launchers/set":
             if not STATE["target"]:
@@ -873,11 +1286,53 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if "/" not in activity:
                 return self.send_json({"ok": False, "error": "Actividad de launcher inválida."}, 400)
             pkg = activity.split("/", 1)[0]
-            # Make sure target launcher is installed & enabled first
-            run_adb(["shell", "cmd", "package", "install-existing", pkg], timeout=10)
-            run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=10)
-            r = run_adb(["shell", "cmd", "package", "set-home-activity", activity], timeout=10)
-            return self.send_json({"ok": r["ok"], "output": r["output"], **get_installed_launchers()})
+            all_pkgs, disabled_pkgs, _ = list_packages_sets()
+            logs = []
+
+            if pkg not in all_pkgs:
+                return self.send_json({
+                    "ok": False,
+                    "switched": False,
+                    "error": f"El paquete {pkg} no está instalado en el televisor.",
+                    **get_installed_launchers(),
+                }, 400)
+
+            if pkg in disabled_pkgs:
+                r_en = run_adb(["shell", "pm", "enable", "--user", "0", pkg], timeout=10)
+                logs.append(f"enable {pkg}: {r_en['output']}")
+
+            # Resolve exact component registered by Android for HOME if available
+            queried = query_home_activities()
+            exact_activity = queried.get(pkg, activity)
+
+            # Step 1: Android 10/11+ RoleManager (primary mechanism on modern Android TV)
+            r_role = run_adb(
+                ["shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.HOME", pkg],
+                timeout=10,
+            )
+            logs.append(f"role add-role-holder {pkg}: {r_role['output']}")
+
+            # Step 2: PackageManager set-home-activity (explicit --user 0)
+            r_pm = run_adb(["shell", "cmd", "package", "set-home-activity", "--user", "0", exact_activity], timeout=10)
+            logs.append(f"set-home-activity {exact_activity}: {r_pm['output']}")
+
+            # Step 3: Verify what Android ACTUALLY resolved as default HOME
+            after = get_installed_launchers()
+            switched = bool(after["active_home"] and after["active_home"].startswith(pkg + "/"))
+            logs.append(f"resolved HOME: {after['active_home']} | role_holders: {after['role_holders']}")
+
+            if not switched:
+                logs.append(
+                    "⚠ Android mantuvo otro launcher por encima. En algunas ROMs de Android TV el sistema prioriza el launcher de fábrica aunque RoleManager/set-home-activity devuelvan OK."
+                )
+
+            return self.send_json({
+                "ok": True,
+                "switched": switched,
+                "target_pkg": pkg,
+                "output": "\n".join(logs),
+                **after,
+            })
 
         if path == "/api/launchers/restore_stock":
             if not STATE["target"]:
@@ -888,12 +1343,15 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             logs.append(f"install-existing tvlauncher: {r1['output']}")
             r2 = run_adb(["shell", "pm", "enable", "--user", "0", "com.google.android.tvlauncher"], timeout=10)
             logs.append(f"enable tvlauncher: {r2['output']}")
-            r3 = run_adb(["shell", "cmd", "package", "set-home-activity", "com.google.android.tvlauncher/.MainActivity"], timeout=10)
+            r_role = run_adb(["shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.HOME", "com.google.android.tvlauncher"], timeout=10)
+            logs.append(f"role tvlauncher: {r_role['output']}")
+            r3 = run_adb(["shell", "cmd", "package", "set-home-activity", "--user", "0", "com.google.android.tvlauncher/.MainActivity"], timeout=10)
             logs.append(f"set-home tvlauncher: {r3['output']}")
             if not r3["ok"]:
                 r4 = run_adb(["shell", "pm", "enable", "--user", "0", "com.google.android.apps.tv.launcherx"], timeout=10)
-                r5 = run_adb(["shell", "cmd", "package", "set-home-activity", "com.google.android.apps.tv.launcherx/.home.HomeActivity"], timeout=10)
-                logs.append(f"fallback launcherx: {r4['output']} / {r5['output']}")
+                r4b = run_adb(["shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.HOME", "com.google.android.apps.tv.launcherx"], timeout=10)
+                r5 = run_adb(["shell", "cmd", "package", "set-home-activity", "--user", "0", "com.google.android.apps.tv.launcherx/.home.HomeActivity"], timeout=10)
+                logs.append(f"fallback launcherx: {r4['output']} / {r4b['output']} / {r5['output']}")
             return self.send_json({"ok": True, "output": "\n".join(logs), **get_installed_launchers()})
 
         if path == "/api/wallpaper/upload":
@@ -930,19 +1388,42 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "ok": r_push["ok"],
                 "remote_path": remote_path,
                 "size_kb": round(len(raw_bytes) / 1024, 1),
-                "gpu_mb": round((width * height * 4) / (1024 * 1024), 2) if width and height else 0,
+                "gpu_mb": round((width * height * 2) / (1024 * 1024), 2) if width and height else 0,
                 "output": f"push: {r_push['output']}\ngrant: {r_grant['output']}",
             })
 
         if path == "/api/optimizer/apply":
             if not STATE["target"]:
                 return self.send_json({"ok": False, "error": "Conecta primero tu TV."}, 400)
+            clock_pos = str(data.get("clockpos", "left")).strip().lower()
+            if clock_pos not in ("left", "center", "right"):
+                clock_pos = "left"
+            dim_val = max(0, min(85, int(data.get("dim", 35))))
+
+            # Support clock mode: "auto", "24", "12", "0" (and legacy boolean)
+            raw_clock = data.get("clock", "auto")
+            if isinstance(raw_clock, bool):
+                clock_val = "auto" if raw_clock else "0"
+            else:
+                clock_val = str(raw_clock).strip().lower()
+                if clock_val not in ("auto", "24", "12", "0"):
+                    clock_val = "auto"
+
+            sub_val = (data.get("subtitle") or "").strip()
+            apps_list = [str(a).strip() for a in (data.get("apps") or []) if str(a).strip()]
+            quick_list = [str(q).strip().lower() for q in (data.get("quick") or []) if str(q).strip().lower() in ("bluetooth", "sound", "picture")]
+
             params = {
+                "reload": "1",
+                "stamp": str(int(datetime.datetime.now().timestamp() * 1000)),
                 "gradient": str(data.get("gradient", "0")),
-                "subtitle": str(data.get("subtitle", "")),
+                "subtitle": sub_val if sub_val else "none",
                 "autotv": "1" if data.get("autotv") else "0",
-                "clock": "1" if data.get("clock", True) else "0",
-                "apps": ",".join(data.get("apps", [])),
+                "clock": clock_val,
+                "clockpos": clock_pos,
+                "dim": str(dim_val),
+                "quick": ",".join(quick_list) if quick_list else "none",
+                "apps": ",".join(apps_list) if apps_list else "auto",
             }
             if data.get("wallpaper_path"):
                 params["wallpaper"] = str(data["wallpaper_path"])

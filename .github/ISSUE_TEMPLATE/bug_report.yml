@@ -1,0 +1,67 @@
+name: "🐛 Bug Report / Reportar un error"
+description: "Reporta un fallo en TV Optimizer APK o TV Optimizer Studio / Report a bug in TV Optimizer"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudar a mejorar **TV Optimizer**. Puedes rellenar este formulario en **español o inglés**.
+        Thanks for helping improve **TV Optimizer**. Feel free to write in **English or Spanish**.
+
+  - type: input
+    id: tv_model
+    attributes:
+      label: "Marca y modelo de TV / TV Brand & Model"
+      description: "Ej. Xiaomi Mi TV (MiTV-MSSP2), Chromecast HD, Sony BRAVIA, TCL..."
+      placeholder: "Xiaomi MiTV-MSSP2"
+    validations:
+      required: true
+
+  - type: input
+    id: android_version
+    attributes:
+      label: "Versión de Android TV y RAM libre / Android TV version & free RAM"
+      description: "Lo puedes ver en la pestaña 1 de TV Optimizer Studio."
+      placeholder: "Android 11 (SDK 30) · 524 / 1415 MB RAM libre"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: "Componente afectado / Affected component"
+      options:
+        - "TV Optimizer APK (Launcher en la TV)"
+        - "TV Optimizer Studio (Web local en PC)"
+        - "Debloat / Paquetes del sistema"
+        - "Mando a distancia (Power / Reposo STR / CH LIST)"
+        - "Compilación / GitHub Actions"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "Versión usada / Version"
+      placeholder: "v3.3.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Qué ocurre y pasos para reproducirlo / What happened & steps to reproduce"
+      description: "Describe qué hiciste antes de que apareciera el error."
+      placeholder: "1. Desactivé el paquete...
+2. Apagué la TV 20 segundos...
+3. Al pulsar Power..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Lista de paquetes o log de la terminal ADB (Opcional) / Package list or ADB log (Optional)"
+      description: "Usa los botones '📋 Copiar lista' o '📋 Copiar' en TV Optimizer Studio y pégalo aquí."
+      render: text

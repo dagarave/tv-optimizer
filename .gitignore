@@ -1,10 +1,16 @@
+# TV Optimizer - Local runtime & build artifacts
 out/
-key.jks
-*.apk
+studio/data/backups/
+studio/data/wallpaper_upload.jpg
+studio/platform-tools/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS / Editors
 .DS_Store
-.idea
-studio/data/config.json
-studio/data/wallpapers/*
-!studio/data/wallpapers/.gitkeep
-studio/apks/*
-!studio/apks/.gitkeep
+Thumbs.db
+desktop.ini
+*.log
