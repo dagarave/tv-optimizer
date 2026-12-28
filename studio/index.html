@@ -96,6 +96,35 @@
   }
   .crop-stage:active { cursor: grabbing; }
   .crop-stage canvas { width: 100%; height: 100%; display: block; }
+  .tv-overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 5.5% 5%;
+    color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  }
+  .tv-overlay.hidden { display: none; }
+  .tv-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .tv-clock-wrap { display: flex; flex-direction: column; }
+  .tv-date { font-size: clamp(9px, 1.15vw, 13px); opacity: 0.72; font-weight: 400; text-transform: capitalize; }
+  .tv-time { font-size: clamp(26px, 4.4vw, 52px); font-weight: 600; line-height: 1.02; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .tv-sub { font-size: clamp(10px, 1.2vw, 14px); opacity: 0.92; margin-top: 2px; }
+  .tv-wifi {
+    width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.12);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0.85;
+  }
+  .tv-rows { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .tv-grid-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .tv-tile {
+    aspect-ratio: 16 / 9; border-radius: 7px;
+    background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.16);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px; text-align: center; overflow: hidden;
+    font-size: clamp(7px, 0.82vw, 10px); font-weight: 600; color: rgba(255,255,255,0.92);
+    line-height: 1.15;
+  }
+  .tv-tile.util { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.75); font-weight: 500; }
+  .tv-tile.focused { background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.55); transform: scale(1.04); }
   .meter { font-size: 0.82rem; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
   .meter strong { color: var(--text); }
 
@@ -220,6 +249,32 @@
 
         <div class="crop-stage" id="cropStage">
           <canvas id="cropCanvas" width="1280" height="720"></canvas>
+          <div class="tv-overlay" id="tvPreviewOverlay">
+            <div class="tv-top">
+              <div class="tv-clock-wrap">
+                <div class="tv-date" id="prevDate">lunes, 28 de diciembre</div>
+                <div class="tv-time" id="prevTime">12:00</div>
+                <div class="tv-sub" id="prevSubtitle" style="display:none;"></div>
+              </div>
+              <div class="tv-wifi" title="Wi-Fi">📶</div>
+            </div>
+            <div class="tv-rows">
+              <div class="tv-grid-row" id="prevAppsRow"></div>
+              <div class="tv-grid-row" id="prevUtilsRow">
+                <div class="tv-tile util">HDMI 1</div>
+                <div class="tv-tile util">HDMI 2</div>
+                <div class="tv-tile util">⚙ Ajustes</div>
+                <div class="tv-tile util">+ Añadir</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px; justify-content:space-between;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-size:0.8rem;">
+            <input type="checkbox" id="togglePreviewOverlay" checked onchange="updateTvOverlay()" />
+            Mostrar reloj y apps en la previsualización
+          </label>
+          <span id="activeGradLabel" style="font-size:0.8rem; color:var(--muted);">Fondo: Dusk (#1)</span>
         </div>
 
         <div class="row" style="margin-top:10px;">
@@ -245,11 +300,11 @@
       <div class="card">
         <h3>Ajustes y Apps reales de tu TV</h3>
         <label for="optSubtitle">Subtítulo / Saludo (espacios y acentos protegidos)</label>
-        <input type="text" id="optSubtitle" placeholder="Ej: Salón · Buenas tardes" />
+        <input type="text" id="optSubtitle" placeholder="Ej: Salón · Buenas tardes" oninput="updateTvOverlay()" />
 
         <div class="row" style="margin-top:12px;">
           <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
-            <input type="checkbox" id="optClock" checked /> Mostrar reloj
+            <input type="checkbox" id="optClock" checked onchange="updateTvOverlay()" /> Mostrar reloj
           </label>
           <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;" title="Mantener desactivado en Xiaomi/MediaTek para evitar conflictos de reposo y CH LIST">
             <input type="checkbox" id="optAutoTv" /> Autoarranque TDT (desactivado por defecto en Xiaomi)
@@ -367,22 +422,24 @@
 
 <script>
 const FRONTEND_VERSION = "3.0.0";
+// Exact 14 gradients matching MainActivity.java WALLPAPERS[] & WALLPAPER_NAMES[]
 const GRADIENTS = [
-  "linear-gradient(135deg,#0f172a,#1e293b)",
-  "linear-gradient(135deg,#090d16,#1e3a8a)",
-  "linear-gradient(135deg,#130f40,#30336b)",
-  "linear-gradient(135deg,#0f2027,#2c5364)",
-  "linear-gradient(135deg,#1a1a2e,#16213e)",
-  "linear-gradient(135deg,#1f1c2c,#4b3869)",
-  "linear-gradient(135deg,#0b3d2e,#071e22)",
-  "linear-gradient(135deg,#2c0735,#613dc1)",
-  "linear-gradient(135deg,#3a1c71,#d76d77)",
-  "linear-gradient(135deg,#141e30,#243b55)",
-  "linear-gradient(135deg,#232526,#414345)",
-  "linear-gradient(135deg,#200122,#6f0000)",
-  "linear-gradient(135deg,#000428,#004e92)",
-  "linear-gradient(135deg,#16222a,#3a6073)"
+  { name: "Dusk",     top: "#15100F", mid: "#0A0809", bot: "#050405", g1: "rgba(255,128,72,0.21)",  g2: "rgba(170,60,140,0.18)" },
+  { name: "Midnight", top: "#0E1220", mid: "#080A13", bot: "#040509", g1: "rgba(74,108,255,0.22)",  g2: "rgba(90,60,200,0.18)" },
+  { name: "Plum",     top: "#170E19", mid: "#0C070D", bot: "#050306", g1: "rgba(192,80,180,0.22)",  g2: "rgba(100,64,210,0.18)" },
+  { name: "Forest",   top: "#0C150F", mid: "#070C09", bot: "#030604", g1: "rgba(80,180,120,0.19)",  g2: "rgba(40,150,130,0.16)" },
+  { name: "Graphite", top: "#151617", mid: "#0B0C0D", bot: "#050506", g1: "rgba(255,255,255,0.11)", g2: "rgba(160,180,200,0.09)" },
+  { name: "Ocean",    top: "#0A1517", mid: "#060C0E", bot: "#030607", g1: "rgba(38,180,200,0.20)",  g2: "rgba(42,100,192,0.18)" },
+  { name: "Ember",    top: "#190D08", mid: "#0D0605", bot: "#060303", g1: "rgba(255,90,36,0.25)",   g2: "rgba(200,40,60,0.20)" },
+  { name: "Sunset",   top: "#8C3A5E", mid: "#5E2348", bot: "#22101E", g1: "rgba(255,138,76,0.63)",  g2: "rgba(224,69,122,0.50)" },
+  { name: "Lagoon",   top: "#14588E", mid: "#15366E", bot: "#0A1632", g1: "rgba(48,200,224,0.56)",  g2: "rgba(122,76,224,0.50)" },
+  { name: "Aurora",   top: "#0F4048", mid: "#0F2E3A", bot: "#08141C", g1: "rgba(56,224,160,0.56)",  g2: "rgba(160,80,240,0.56)" },
+  { name: "Coral",    top: "#C0604E", mid: "#8A3456", bot: "#2E1230", g1: "rgba(255,176,112,0.56)", g2: "rgba(224,64,144,0.44)" },
+  { name: "Iris",     top: "#5A3CAE", mid: "#3A2A84", bot: "#16123A", g1: "rgba(192,128,255,0.56)", g2: "rgba(74,124,255,0.50)" },
+  { name: "Meadow",   top: "#2E6E4C", mid: "#1C4A40", bot: "#0A201E", g1: "rgba(168,224,112,0.56)", g2: "rgba(48,168,168,0.38)" },
+  { name: "Gold",     top: "#B07624", mid: "#86401E", bot: "#2A1410", g1: "rgba(255,208,96,0.56)",  g2: "rgba(255,80,64,0.44)" }
 ];
+const SAMPLE_APPS = ["YouTube", "Netflix", "Prime Video", "Disney+", "TDT / Live TV", "Kodi"];
 
 let selectedGradient = 0;
 let deviceInfo = null;
@@ -427,18 +484,22 @@ async function api(url, opts = {}) {
 }
 
 async function init() {
-  // Build gradients
+  // Build gradients matching MainActivity.java
   const gg = document.getElementById("gradGrid");
   GRADIENTS.forEach((g, idx) => {
     const d = document.createElement("div");
     d.className = "grad-swatch" + (idx === 0 ? " selected" : "");
-    d.style.background = g;
+    d.title = `${g.name} (#${idx + 1})`;
+    d.style.background = `radial-gradient(circle at 15% 15%, ${g.g1}, transparent 65%), radial-gradient(circle at 90% 90%, ${g.g2}, transparent 65%), linear-gradient(180deg, ${g.top}, ${g.mid}, ${g.bot})`;
     d.onclick = () => {
       selectedGradient = idx;
+      bgImg = null;
       uploadedWallpaperPath = "";
+      document.getElementById("btnUploadBg").disabled = true;
       document.querySelectorAll(".grad-swatch").forEach(x => x.classList.remove("selected"));
       d.classList.add("selected");
-      drawCropCanvas();
+      updateCropPreview();
+      updateTvOverlay();
     };
     gg.appendChild(d);
   });
@@ -449,7 +510,9 @@ async function init() {
 
   setupCropperEvents();
   setupApkDropzone();
-  drawCropCanvas();
+  updateCropPreview();
+  updateTvOverlay();
+  setInterval(updatePreviewClock, 15000);
 
   try {
     const ping = await api("/api/ping");
@@ -586,6 +649,7 @@ function loadBgImage(input) {
       document.getElementById("bgZoom").value = "1";
       document.getElementById("btnUploadBg").disabled = false;
       updateCropPreview();
+      updateTvOverlay();
     };
     img.src = e.target.result;
   };
@@ -596,7 +660,8 @@ function clearWallpaper() {
   bgImg = null;
   uploadedWallpaperPath = "";
   document.getElementById("btnUploadBg").disabled = true;
-  drawCropCanvas();
+  updateCropPreview();
+  updateTvOverlay();
 }
 
 function setupCropperEvents() {
@@ -626,16 +691,26 @@ function drawCropCanvas() {
   const ctx = canvas.getContext("2d");
 
   if (!bgImg) {
-    // Draw selected gradient preview
-    const grad = ctx.createLinearGradient(0, 0, dims.w, dims.h);
-    grad.addColorStop(0, "#0f172a");
-    grad.addColorStop(1, "#1e3a8a");
-    ctx.fillStyle = grad;
+    // Render exact MainActivity.java 3-stop base + 2 radial glows
+    const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
+    const base = ctx.createLinearGradient(0, 0, 0, dims.h);
+    base.addColorStop(0, g.top);
+    base.addColorStop(0.5, g.mid);
+    base.addColorStop(1, g.bot);
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, dims.w, dims.h);
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    ctx.font = `600 ${Math.round(dims.h * 0.04)}px system-ui`;
-    ctx.textAlign = "center";
-    ctx.fillText(`Degradado #${selectedGradient + 1} · Sube una foto para recortarla a ${dims.w}×${dims.h}`, dims.w / 2, dims.h / 2);
+
+    const r1 = ctx.createRadialGradient(dims.w * 0.08, -dims.h * 0.12, 0, dims.w * 0.08, -dims.h * 0.12, dims.w * 0.65);
+    r1.addColorStop(0, g.g1);
+    r1.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = r1;
+    ctx.fillRect(0, 0, dims.w, dims.h);
+
+    const r2 = ctx.createRadialGradient(dims.w * 1.0, dims.h * 1.1, 0, dims.w * 1.0, dims.h * 1.1, dims.w * 0.55);
+    r2.addColorStop(0, g.g2);
+    r2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = r2;
+    ctx.fillRect(0, 0, dims.w, dims.h);
     return;
   }
 
@@ -699,6 +774,63 @@ async function uploadWallpaper() {
 }
 
 // ---------------- TV APPS & OPTIMIZER APPLY ----------------
+function updatePreviewClock() {
+  const now = new Date();
+  const dateEl = document.getElementById("prevDate");
+  const timeEl = document.getElementById("prevTime");
+  if (dateEl) {
+    dateEl.textContent = now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  }
+  if (timeEl) {
+    timeEl.textContent = now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  }
+}
+
+function updateTvOverlay() {
+  updatePreviewClock();
+  const overlay = document.getElementById("tvPreviewOverlay");
+  const showOverlay = document.getElementById("togglePreviewOverlay").checked;
+  overlay.classList.toggle("hidden", !showOverlay);
+
+  const showClock = document.getElementById("optClock").checked;
+  document.getElementById("prevDate").style.display = showClock ? "block" : "none";
+  document.getElementById("prevTime").style.display = showClock ? "block" : "none";
+
+  const sub = document.getElementById("optSubtitle").value.trim();
+  const subEl = document.getElementById("prevSubtitle");
+  if (sub) {
+    subEl.textContent = sub;
+    subEl.style.display = "block";
+  } else {
+    subEl.style.display = "none";
+  }
+
+  const labelEl = document.getElementById("activeGradLabel");
+  if (bgImg) {
+    labelEl.textContent = `Fondo: Foto personalizada (${lastOutW}×${lastOutH})`;
+  } else {
+    const g = GRADIENTS[selectedGradient] || GRADIENTS[0];
+    labelEl.textContent = `Fondo: ${g.name} (#${selectedGradient + 1})`;
+  }
+
+  // Render checked TV apps (or sample apps if TV not synced yet)
+  const allCbs = Array.from(document.querySelectorAll(".tv-app-cb"));
+  let names = [];
+  if (allCbs.length > 0) {
+    names = allCbs.filter(cb => cb.checked).map(cb => cb.dataset.name || cb.value);
+  } else {
+    names = SAMPLE_APPS;
+  }
+  const rowEl = document.getElementById("prevAppsRow");
+  if (!names.length) {
+    rowEl.innerHTML = `<div class="tv-tile util" style="grid-column:span 6;">Ninguna app marcada</div>`;
+  } else {
+    rowEl.innerHTML = names.slice(0, 12).map((n, i) =>
+      `<div class="tv-tile${i === 0 ? " focused" : ""}">${n.replace(/</g, "&lt;")}</div>`
+    ).join("");
+  }
+}
+
 async function loadTvApps() {
   const grid = document.getElementById("tvAppsGrid");
   grid.innerHTML = `<div style="color:var(--muted);">Leyendo apps instaladas en la TV...</div>`;
@@ -706,10 +838,11 @@ async function loadTvApps() {
   if (!res.ok) { grid.innerHTML = `<div class="alert err">${res.error}</div>`; return; }
   grid.innerHTML = res.apps.map((a, idx) => `
     <label class="app-chip">
-      <input type="checkbox" class="tv-app-cb" value="${a.pkg}" ${idx < 6 ? "checked" : ""} />
+      <input type="checkbox" class="tv-app-cb" value="${a.pkg}" data-name="${a.name.replace(/"/g, "&quot;")}" ${idx < 6 ? "checked" : ""} onchange="updateTvOverlay()" />
       <span><strong>${a.name}</strong><br/><small style="color:var(--muted); font-size:0.7rem;">${a.pkg}</small></span>
     </label>
   `).join("");
+  updateTvOverlay();
 }
 
 async function applyOptimizer() {
