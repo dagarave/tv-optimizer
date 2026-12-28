@@ -1,7 +1,6 @@
 # TV Optimizer - Local runtime & build artifacts
 out/
-studio/data/backups/
-studio/data/wallpaper_upload.jpg
+studio/data/
 studio/platform-tools/
 
 # Python

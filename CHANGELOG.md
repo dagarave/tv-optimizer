@@ -1,5 +1,22 @@
 # Changelog — TV Optimizer & TV Optimizer Studio
 
+## [v3.3.3] - 2026-12-28
+### Added / Añadido
+- **Gestión inteligente de Launchers (Android TV 10/11+):** soporte para `RoleManager` (`android.app.role.HOME`), detección dinámica de actividades HOME de cualquier marca y botones con estado real (**`✅ Inicio actual`** deshabilitado vs. **`Poner como Inicio`**).
+- **Verificación honesta del cambio de Inicio:** Studio comprueba inmediatamente qué resuelve Android (`resolve-activity`) tras solicitar el cambio y avisa si el sistema retuvo el launcher de fábrica.
+
+---
+
+## [v3.3.2] - 2026-12-28
+### Added / Añadido
+- **Utilidades de depuración multimarca en la pestaña 1:** nuevos botones **📸 Capturar y Copiar Snapshot**, **🧹 Limpiar Logcat** y **📡 Capturar y Copiar Logcat** para diagnosticar cualquier televisor Android TV / Google TV.
+### Fixed / Corregido
+- **Caché del navegador eliminada:** cabeceras `Cache-Control: no-store` en `server.py` para evitar avisos falsos de versión desactualizada.
+- **Reparación no invasiva:** el botón de reparación de servicios críticos ya no reinstala paquetes que ya están activos y respeta el launcher configurado.
+- Retirado `com.xiaomi.android.tvsetup.partnercustomizer` del perfil automático de limpieza Xiaomi.
+
+---
+
 ## [v3.3.1] - 2026-12-28
 ### Fixed / Corregido
 - **Fix definitivo del botón `CH LIST` en Xiaomi (`MiTV-MSSP2`):** `com.mitv.tvhome.michannel` y `com.xiaomi.mitv.tvmanager` han sido retirados del perfil de limpieza Xiaomi y añadidos al **Hard-Lock** del servidor para impedir su desactivación accidental.

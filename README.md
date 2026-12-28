@@ -1,4 +1,4 @@
-# 📺 TV Optimizer & TV Optimizer Studio (v3.3.1)
+# 📺 TV Optimizer & TV Optimizer Studio (v3.3.3)
 
 [🇪🇸 Español](#-español) · [🇬🇧 English](#-english)
 
@@ -8,7 +8,7 @@ Suite open-source ligera y segura para **Android TV / Google TV**: incluye el la
 
 ## 🇪🇸 Español
 
-### Estado actual: **v3.3.1 Blindado**
+### Estado actual: **v3.3.3 Blindado**
 * **Interfaz bilingüe (ES / EN):** selector instantáneo de idioma en la barra superior de Studio, incluida la guía de ayuda completa (`5. ❓ Ayuda`).
 * **Personalización visual por arrastre (Drag & Drop):**
   * Arrastra el **reloj** sobre la vista previa 16:9 para fijarlo a la izquierda, centro o derecha (con formato 12 h / 24 h / oculto).
@@ -45,7 +45,7 @@ Suite open-source ligera y segura para **Android TV / Google TV**: incluye el la
 
 ## 🇬🇧 English
 
-### Current Release: **v3.3.1 Hardened**
+### Current Release: **v3.3.3 Hardened**
 * **Full Bilingual UI (EN / ES):** instant language toggle in the top header, including the complete built-in Help guide (`5. ❓ Help`).
 * **Visual Drag-and-Drop Customization:**
   * Drag the **clock** directly inside the 16:9 preview to snap Left, Center, or Right (24h / 12h / Auto / Hidden).
@@ -74,4 +74,16 @@ Click **📋 Copy list** (or **⬇️ Export .txt**) in Tab 3 and open a **[Bug 
 
 ---
 
-*Built upon the minimalist Android TV launcher concept from `tv-detox`, extended with TV Optimizer Studio and hardware-verified Xiaomi/MediaTek hardening.*
+## 🙏 Créditos y Atribución / Credits & Attribution
+
+### 🇪🇸 Español
+El launcher **TV Optimizer** (`com.optimizer.tvhome`) parte del código base y concepto minimalista de **[tv-detox](https://github.com/ansub/tv-detox)**, creado originalmente por **[ansub](https://github.com/ansub)** (`com.ansub.tvhome`).
+
+* **Proyecto y APK original:** disponibles en el repositorio oficial [ansub/tv-detox](https://github.com/ansub/tv-detox) (y en su sección de *Releases*).
+* **Qué añade este proyecto:** compilación propia (`optimizer.apk`) con soporte de fondos en `RGB_565`, correcciones de estabilidad para placas Xiaomi/MediaTek (`MiTV-MSSP2`), y la suite web local **TV Optimizer Studio** (recortador 16:9, monitor de RAM en vivo, Debloat reversible con *Hard-Lock* y utilidades de depuración).
+
+### 🇬🇧 English
+The **TV Optimizer** launcher (`com.optimizer.tvhome`) is built upon the minimalist codebase and concept of **[tv-detox](https://github.com/ansub/tv-detox)**, originally created by **[ansub](https://github.com/ansub)** (`com.ansub.tvhome`).
+
+* **Original project & APK:** available at the official [ansub/tv-detox](https://github.com/ansub/tv-detox) repository (and its *Releases* page).
+* **What this project adds:** a dedicated build (`optimizer.apk`) with `RGB_565` wallpaper decoding, Xiaomi/MediaTek (`MiTV-MSSP2`) stability hardening, and the local **TV Optimizer Studio** web console (16:9 cropper, live RAM monitor, reversible Hard-Locked debloat, and debug utilities).
